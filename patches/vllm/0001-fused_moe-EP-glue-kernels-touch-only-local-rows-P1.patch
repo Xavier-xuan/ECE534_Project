@@ -1,7 +1,7 @@
 From 4048d15b31f63d773a6c0f8b4fea086a66855af5 Mon Sep 17 00:00:00 2001
 From: xuanyu <xl1029@cs.rutgers.edu>
 Date: Wed, 28 Oct 2026 09:32:25 -0700
-Subject: [PATCH] fused_moe: EP glue kernels touch only local rows (P1)
+Subject: [PATCH 1/2] fused_moe: EP glue kernels touch only local rows (P1)
 
 MOE_EP_LOCAL_ACTIVATION=1: SiLU-and-mul over the rows listed in
 sorted_token_ids instead of all gathered M * top_k rows.

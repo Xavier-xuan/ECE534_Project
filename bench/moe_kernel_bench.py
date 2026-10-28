@@ -75,6 +75,7 @@ def make_runner(path: str, n_local: int):
                       emap, None, None, ws13, ws2, None, False)
 
     run.output = lambda m: buffers[m][2]  # last result for M tokens
+    run.experts = experts
     return run
 
 

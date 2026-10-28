@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 
 [project.entry-points."vllm.general_plugins"]
 routing_control = "routing_control.vllm_plugin:register"
+moe_optimization = "moe_optimization.vllm_plugin:register"
 
 [project.entry-points."sglang.srt.plugins"]
 routing_control = "routing_control.sglang_plugin:register"
@@ -15,4 +16,4 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["routing_control"]
+packages = ["routing_control", "moe_optimization"]
