@@ -2,14 +2,19 @@
 
 Baseline for studying MoE expert load imbalance on Qwen3-30B-A3B
 (vLLM 0.32, DP-attention + EP, A100-40GB on Perlmutter, 4–16 GPUs).
-Results and findings: `docs/baseline.md`; next steps: `docs/proposals.md`;
-related work: `docs/survey.md`.
+Results and findings: `docs/baseline.md`; proposals: `docs/proposals.md`;
+implemented optimizations and their comparison against vLLM and SGLang:
+`docs/optimizations.md`; related work: `docs/survey.md`.
 
 ## Layout
 - `env.sh` — `source env.sh vllm|sglang`: HF_HOME, NCCL OFI plugin, node-local
   compile caches, tuned fused_moe configs, venv
-- `routing_control/` — vLLM plugin: routing strategies (`balanced`,
-  `zipf_<alpha>`) and the per-step expert-load recorder
+- `routing_control/` — vLLM and SGLang plugins: routing strategies
+  (`balanced`, `zipf_<alpha>`); per-step expert-load recorder (vLLM)
+- `src/vllm` branch `moe-imbalance` (patches in `patches/vllm/`) — P1
+  (`MOE_EP_LOCAL_ACTIVATION`, `MOE_EP_LOCAL_ALIGN`) and P2 (`ep_hot_split.py`)
+- `moe_optimization/` — P2 planner (`hot_split_plan.py`, plans in
+  `configs/hot_split/`) and the vLLM plugin that loads hot-expert slices
 - `configs/fused_moe/` — EP-aware tuned Triton configs (E=32/16/11/10/8, A100-SXM4-40GB)
 - `bench/run_e2e.sh` — one strategy end to end: `time` (3 timed runs),
   `stats` (expert-load record), `profile` (torch-profiler traces)
@@ -20,6 +25,10 @@ related work: `docs/survey.md`.
 - `bench/make_dataset.py`, `bench/gsm8k_check.py` — workload and correctness check
 - `slurm/serve_vllm.sh` — the frozen server config (1–4 nodes);
   `slurm/batch_config.sh` — per-rank batch limits
+- `slurm/compare_sweep.sbatch` — baselines and optimized variants in one
+  allocation; `bench/compare_summary.py` — throughput vs vLLM and SGLang
+- `bench/check_moe_optimization.py`, `bench/check_hot_split.py` — per-layer
+  correctness and timing of P1 / P2; `slurm/validate_optimizations.sh`
 - `slurm/e2e_sweep.sbatch` — all strategies for one GPU count;
   `slurm/in_alloc.sh` — run it inside an interactive allocation;
   `slurm/tune_list.sh` / `tune_moe.sbatch` — tuning
