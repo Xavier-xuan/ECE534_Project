@@ -1,0 +1,11 @@
+envs/
+src/
+hf_home/
+.uv_cache/
+results/**/traces/
+*.pyc
+__pycache__/
+.cache/
+data/
+*.egg-info/
+results/**/*.npz

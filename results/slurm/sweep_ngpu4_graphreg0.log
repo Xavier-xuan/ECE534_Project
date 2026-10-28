@@ -1,0 +1,10 @@
+=== 04:41:01 strategy=balanced mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e_graphreg0/vllm/ngpu4/balanced
+=== 04:51:12 strategy=natural mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e_graphreg0/vllm/ngpu4/natural
+=== 05:01:07 strategy=zipf_0.5 mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e_graphreg0/vllm/ngpu4/zipf_0.5
+=== 05:11:14 strategy=zipf_1.0 mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e_graphreg0/vllm/ngpu4/zipf_1.0
+=== 05:21:36 strategy=zipf_1.5 mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e_graphreg0/vllm/ngpu4/zipf_1.5

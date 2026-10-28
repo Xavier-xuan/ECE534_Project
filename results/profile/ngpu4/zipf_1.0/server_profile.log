@@ -1,0 +1,1285 @@
+Using 'torch' profiler with delay_iterations or max_iterations while ignore_frontend is False may result in high overhead.
+(MainProcess pid=2104687) INFO 10-28 00:05:28 [serve.py:127] Defaulting api_server_count to data_parallel_size (4).
+(MainProcess pid=2104687) INFO 10-28 00:05:28 [api_utils.py:347] 
+(MainProcess pid=2104687) INFO 10-28 00:05:28 [api_utils.py:347]        █     █     █▄   ▄█
+(MainProcess pid=2104687) INFO 10-28 00:05:28 [api_utils.py:347]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.32.0
+(MainProcess pid=2104687) INFO 10-28 00:05:28 [api_utils.py:347]   █▄█▀ █     █     █     █  model   Qwen/Qwen3-30B-A3B
+(MainProcess pid=2104687) INFO 10-28 00:05:28 [api_utils.py:347]    ▀▀  ▀▀▀▀▀ ▀▀▀▀▀ ▀     ▀
+(MainProcess pid=2104687) INFO 10-28 00:05:28 [api_utils.py:347] 
+(MainProcess pid=2104687) INFO 10-28 00:05:28 [api_utils.py:286] non-default args: {'model_tag': 'Qwen/Qwen3-30B-A3B', 'api_server_count': 4, 'model': 'Qwen/Qwen3-30B-A3B', 'max_model_len': 4096, 'data_parallel_size': 4, 'data_parallel_size_local': 4, 'enable_expert_parallel': True, 'gpu_memory_utilization': 0.9, 'enable_prefix_caching': False, 'max_num_batched_tokens': 8192, 'max_num_seqs': 104, 'profiler_config': ProfilerConfig(profiler='torch', torch_profiler_dir='/pscratch/sd/x/xuanyu/moe_imbalance/results/profile/ngpu4/zipf_1.0/traces', torch_profiler_activities=None, proton_profiler_dir='', proton_context='shadow', proton_data='tree', proton_backend=None, proton_mode=None, proton_hook=None, proton_output_format=None, proton_graph_attribution=False, torch_profiler_with_stack=False, torch_profiler_with_flops=False, torch_profiler_use_gzip=True, torch_profiler_dump_cuda_time_total=True, torch_profiler_record_shapes=False, torch_profiler_with_memory=False, capture_torch_profiler=False, detailed_trace_annotation=False, ignore_frontend=False, delay_iterations=0, max_iterations=80, warmup_iterations=0, active_iterations=5, wait_iterations=0)}
+(MainProcess pid=2104687) WARNING 10-28 00:05:28 [interface.py:1457] Unknown vLLM environment variable detected: VLLM_EXTRA_ARGS
+(MainProcess pid=2104687) INFO 10-28 00:05:29 [model.py:733] Resolved architecture: Qwen3MoeForCausalLM
+(MainProcess pid=2104687) INFO 10-28 00:05:29 [model.py:2152] Using max model len 4096
+(MainProcess pid=2104687) INFO 10-28 00:05:29 [scheduler.py:307] Chunked prefill is enabled with max_num_batched_tokens=8192.
+(MainProcess pid=2104687) INFO 10-28 00:05:29 [vllm.py:1651] Disabling NCCL for DP synchronization when using async scheduling.
+(MainProcess pid=2104687) INFO 10-28 00:05:29 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(MainProcess pid=2104687) INFO 10-28 00:06:00 [utils.py:1245] Started DP Coordinator process (PID: 2104929)
+(MainProcess pid=2104687) INFO 10-28 00:06:00 [utils.py:261] Started 4 API server processes
+(EngineCore_DP0 pid=2105272) INFO 10-28 00:06:33 [core.py:133] Initializing a V1 LLM engine (v0.32.0) with config: model='Qwen/Qwen3-30B-A3B', speculative_config=None, tokenizer='Qwen/Qwen3-30B-A3B', skip_tokenizer_init=False, tokenizer_mode=auto, revision=main, tokenizer_revision=main, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=4096, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=4, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=False, aux_output_config=AuxOutputConfig(enable_return_routed_experts=False, max_bytes=None), kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, per_request_spec_decode_metrics='none', kv_cache_metrics=False, kv_cache_metrics_sample=0.01, custom_histogram_buckets=None, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=Qwen/Qwen3-30B-A3B, enable_prefix_caching=False, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'ir_enable_torch_wrap': True, 'splitting_ops': ['vllm::unified_attention_with_output', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::mamba_mixer', 'vllm::short_conv', 'vllm::qwen4_exp_ple_short_conv', 'vllm::qwen4_exp_qsa_with_output', 'vllm::qwen4_exp_qsa_prepare_with_output', 'vllm::linear_attention', 'vllm::qwen_gdn_attention_core', 'vllm::qwen_gdn_attention_core_fused_norm_packed', 'vllm::gdn_attention_core_xpu', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::deepseek_v4_attention', 'vllm::hpc_rope_norm_forward', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': [], 'compile_ranges_endpoints': [8192], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 208, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native']), enable_flashinfer_autotune=True, enable_rocm_segmented_attn_autotune=False, enable_cutedsl_warmup=True, enable_jit_warmup=True, moe_backend='auto', sparse_indexer_topk_backend='auto', linear_backend='auto', linear_backend_per_quant=None)
+(EngineCore_DP0 pid=2105272) INFO 10-28 00:06:33 [multiproc_executor.py:153] DP group leader: node_rank=0, node_rank_within_dp=0, master_addr=127.0.0.1, mq_connect_ip=128.55.68.120 (local), world_size=1, local_world_size=1
+(EngineCore_DP1 pid=2105273) INFO 10-28 00:06:33 [multiproc_executor.py:153] DP group leader: node_rank=0, node_rank_within_dp=0, master_addr=127.0.0.1, mq_connect_ip=128.55.68.120 (local), world_size=1, local_world_size=1
+(EngineCore_DP3 pid=2105275) INFO 10-28 00:06:33 [multiproc_executor.py:153] DP group leader: node_rank=0, node_rank_within_dp=0, master_addr=127.0.0.1, mq_connect_ip=128.55.68.120 (local), world_size=1, local_world_size=1
+(EngineCore_DP2 pid=2105274) INFO 10-28 00:06:33 [multiproc_executor.py:153] DP group leader: node_rank=0, node_rank_within_dp=0, master_addr=127.0.0.1, mq_connect_ip=128.55.68.120 (local), world_size=1, local_world_size=1
+(ApiServer_0 pid=2105276) WARNING 10-28 00:06:35 [interface.py:1457] Unknown vLLM environment variable detected: VLLM_EXTRA_ARGS
+(ApiServer_3 pid=2105279) WARNING 10-28 00:06:35 [interface.py:1457] Unknown vLLM environment variable detected: VLLM_EXTRA_ARGS
+(ApiServer_1 pid=2105277) WARNING 10-28 00:06:35 [interface.py:1457] Unknown vLLM environment variable detected: VLLM_EXTRA_ARGS
+(ApiServer_2 pid=2105278) WARNING 10-28 00:06:35 [interface.py:1457] Unknown vLLM environment variable detected: VLLM_EXTRA_ARGS
+(ApiServer_1 pid=2105277) INFO 10-28 00:06:36 [model.py:733] Resolved architecture: Qwen3MoeForCausalLM
+(ApiServer_1 pid=2105277) INFO 10-28 00:06:36 [model.py:2152] Using max model len 4096
+(ApiServer_0 pid=2105276) INFO 10-28 00:06:36 [model.py:733] Resolved architecture: Qwen3MoeForCausalLM
+(ApiServer_0 pid=2105276) INFO 10-28 00:06:36 [model.py:2152] Using max model len 4096
+(ApiServer_1 pid=2105277) INFO 10-28 00:06:36 [scheduler.py:307] Chunked prefill is enabled with max_num_batched_tokens=8192.
+(ApiServer_1 pid=2105277) WARNING 10-28 00:06:36 [profiler.py:229] Using 'torch' profiler with delay_iterations or max_iterations while ignore_frontend is False may result in high overhead.
+(ApiServer_1 pid=2105277) INFO 10-28 00:06:36 [vllm.py:1651] Disabling NCCL for DP synchronization when using async scheduling.
+(ApiServer_1 pid=2105277) INFO 10-28 00:06:36 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(ApiServer_0 pid=2105276) INFO 10-28 00:06:36 [scheduler.py:307] Chunked prefill is enabled with max_num_batched_tokens=8192.
+(ApiServer_0 pid=2105276) WARNING 10-28 00:06:36 [profiler.py:229] Using 'torch' profiler with delay_iterations or max_iterations while ignore_frontend is False may result in high overhead.
+(ApiServer_0 pid=2105276) INFO 10-28 00:06:36 [vllm.py:1651] Disabling NCCL for DP synchronization when using async scheduling.
+(ApiServer_0 pid=2105276) INFO 10-28 00:06:36 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(ApiServer_3 pid=2105279) INFO 10-28 00:06:36 [model.py:733] Resolved architecture: Qwen3MoeForCausalLM
+(ApiServer_3 pid=2105279) INFO 10-28 00:06:36 [model.py:2152] Using max model len 4096
+(ApiServer_3 pid=2105279) INFO 10-28 00:06:36 [scheduler.py:307] Chunked prefill is enabled with max_num_batched_tokens=8192.
+(ApiServer_3 pid=2105279) WARNING 10-28 00:06:36 [profiler.py:229] Using 'torch' profiler with delay_iterations or max_iterations while ignore_frontend is False may result in high overhead.
+(ApiServer_3 pid=2105279) INFO 10-28 00:06:36 [vllm.py:1651] Disabling NCCL for DP synchronization when using async scheduling.
+(ApiServer_3 pid=2105279) INFO 10-28 00:06:36 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(ApiServer_2 pid=2105278) INFO 10-28 00:06:36 [model.py:733] Resolved architecture: Qwen3MoeForCausalLM
+(ApiServer_2 pid=2105278) INFO 10-28 00:06:36 [model.py:2152] Using max model len 4096
+(ApiServer_2 pid=2105278) INFO 10-28 00:06:36 [scheduler.py:307] Chunked prefill is enabled with max_num_batched_tokens=8192.
+(ApiServer_2 pid=2105278) WARNING 10-28 00:06:36 [profiler.py:229] Using 'torch' profiler with delay_iterations or max_iterations while ignore_frontend is False may result in high overhead.
+(ApiServer_2 pid=2105278) INFO 10-28 00:06:36 [vllm.py:1651] Disabling NCCL for DP synchronization when using async scheduling.
+(ApiServer_2 pid=2105278) INFO 10-28 00:06:36 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 1968.42it/s]
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 1890.60it/s]
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 1845.43it/s]
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 1761.05it/s]
+(Worker pid=2107021) INFO 10-28 00:07:09 [parallel_state.py:1906] world_size=4 rank=0 local_rank=0 distributed_init_method=tcp://127.0.0.1:38177 backend=nccl
+(Worker pid=2107018) INFO 10-28 00:07:10 [parallel_state.py:1906] world_size=4 rank=2 local_rank=2 distributed_init_method=tcp://127.0.0.1:38177 backend=nccl
+(Worker pid=2107019) INFO 10-28 00:07:10 [parallel_state.py:1906] world_size=4 rank=1 local_rank=1 distributed_init_method=tcp://127.0.0.1:38177 backend=nccl
+(Worker pid=2107020) INFO 10-28 00:07:10 [parallel_state.py:1906] world_size=4 rank=3 local_rank=3 distributed_init_method=tcp://127.0.0.1:38177 backend=nccl
+(Worker pid=2107021) INFO 10-28 00:07:11 [pynccl.py:148] vLLM is using nccl==2.29.7
+(Worker pid=2107021) INFO 10-28 00:07:12 [cuda_communicator.py:353] Using ['PYNCCL'] all-reduce backends (in dispatch order) for group 'dp:0' out of potential backends: ['FLASHINFER_PCIE_IPC', 'FLASHINFER', 'NCCL_SYMM_MEM', 'QUICK_REDUCE', 'AITER_CUSTOM', 'CUSTOM', 'SYMM_MEM', 'PYNCCL'].
+(Worker pid=2107021) INFO 10-28 00:07:12 [cuda_communicator.py:353] Using ['PYNCCL'] all-reduce backends (in dispatch order) for group 'ep:0' out of potential backends: ['FLASHINFER_PCIE_IPC', 'FLASHINFER', 'NCCL_SYMM_MEM', 'QUICK_REDUCE', 'AITER_CUSTOM', 'CUSTOM', 'SYMM_MEM', 'PYNCCL'].
+(Worker pid=2107021) INFO 10-28 00:07:12 [cuda_communicator.py:280] Using AgRsAll2AllManager all2all manager.
+(Worker pid=2107021) INFO 10-28 00:07:12 [parallel_state.py:2350] rank 0 in world size 4 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, ETP rank 0, EP rank 0, EPLB rank N/A
+(Worker pid=2107021) INFO 10-28 00:07:12 [gpu_worker.py:518] Using V2 Model Runner
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:13 [model_runner.py:392] Loading model from scratch...
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:13 [cuda.py:506] Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:13 [flash_attn.py:1117] Using FlashAttention version 2
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:13 [expert_map_manager.py:250] [EP Rank 0/4] Expert parallelism is enabled. Expert placement strategy: linear. Local/global number of experts: 32/128. Experts local to global index map: 0->0, 1->1, 2->2, 3->3, 4->4, 5->5, 6->6, 7->7, 8->8, 9->9, 10->10, 11->11, 12->12, 13->13, 14->14, 15->15, 16->16, 17->17, 18->18, 19->19, 20->20, 21->21, 22->22, 23->23, 24->24, 25->25, 26->26, 27->27, 28->28, 29->29, 30->30, 31->31.
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:13 [unquantized.py:364] Using TRITON Unquantized MoE backend out of potential backends: ['FlashInfer TRTLLM', 'TRITON', 'BATCHED_TRITON', 'FlashInfer CUTLASS'].
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:14 [base_loader.py:82] Initializing model took 0.575440 seconds
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:14 [weight_utils.py:1070] Prefetching checkpoint files into page cache started (in background, num_threads=8, block_size=16777216 bytes)
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:15 [weight_utils.py:1070] Prefetching checkpoint files into page cache started (in background, num_threads=8, block_size=16777216 bytes)
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:15 [weight_utils.py:1108] Filesystem type for checkpoints: LUSTRE. Checkpoint size: 56.87 GiB. Available RAM: 197.26 GiB.
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:15 [weight_utils.py:1070] Prefetching checkpoint files into page cache started (in background, num_threads=8, block_size=16777216 bytes)
+Loading safetensors checkpoint shards:   0% Completed | 0/16 [00:00<?, ?it/s]
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:15 [weight_utils.py:1070] Prefetching checkpoint files into page cache started (in background, num_threads=8, block_size=16777216 bytes)
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 10% (1/4)
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 20% (2/4)
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 30% (3/4)
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 40% (4/4)
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:15 [weight_utils.py:1065] Prefetching checkpoint files into page cache finished in 0.47s
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 10% (1/4)
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 10% (1/4)
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 10% (1/4)
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 20% (2/4)
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 20% (2/4)
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 20% (2/4)
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 30% (3/4)
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 40% (4/4)
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 30% (3/4)
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:15 [weight_utils.py:1065] Prefetching checkpoint files into page cache finished in 0.66s
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 30% (3/4)
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 40% (4/4)
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:15 [weight_utils.py:1065] Prefetching checkpoint files into page cache finished in 0.73s
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:15 [weight_utils.py:1042] Prefetching checkpoint files: 40% (4/4)
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:15 [weight_utils.py:1065] Prefetching checkpoint files into page cache finished in 0.70s
+Loading safetensors checkpoint shards:   6% Completed | 1/16 [00:01<00:21,  1.44s/it]
+Loading safetensors checkpoint shards:  12% Completed | 2/16 [00:02<00:15,  1.11s/it]
+Loading safetensors checkpoint shards:  19% Completed | 3/16 [00:03<00:13,  1.02s/it]
+Loading safetensors checkpoint shards:  25% Completed | 4/16 [00:04<00:11,  1.02it/s]
+Loading safetensors checkpoint shards:  31% Completed | 5/16 [00:04<00:10,  1.08it/s]
+Loading safetensors checkpoint shards:  38% Completed | 6/16 [00:05<00:08,  1.13it/s]
+Loading safetensors checkpoint shards:  44% Completed | 7/16 [00:06<00:07,  1.16it/s]
+Loading safetensors checkpoint shards:  50% Completed | 8/16 [00:07<00:07,  1.12it/s]
+Loading safetensors checkpoint shards:  56% Completed | 9/16 [00:08<00:06,  1.12it/s]
+Loading safetensors checkpoint shards:  62% Completed | 10/16 [00:09<00:05,  1.15it/s]
+Loading safetensors checkpoint shards:  69% Completed | 11/16 [00:10<00:04,  1.18it/s]
+Loading safetensors checkpoint shards:  75% Completed | 12/16 [00:10<00:03,  1.19it/s]
+Loading safetensors checkpoint shards:  81% Completed | 13/16 [00:11<00:02,  1.13it/s]
+Loading safetensors checkpoint shards:  88% Completed | 14/16 [00:12<00:01,  1.12it/s]
+Loading safetensors checkpoint shards:  94% Completed | 15/16 [00:13<00:00,  1.15it/s]
+Loading safetensors checkpoint shards: 100% Completed | 16/16 [00:14<00:00,  1.35it/s]
+Loading safetensors checkpoint shards: 100% Completed | 16/16 [00:14<00:00,  1.14it/s]
+
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:29 [default_loader.py:501] Loading weights took 14.07 seconds
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:29 [unquantized.py:528] Using MoEPrepareAndFinalizeNaiveDPEPModular
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:29 [unquantized.py:529] Using TritonExperts MoE backend
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:30 [model_runner.py:424] Model loading took 16.38 GiB memory and 16.910928 seconds
+(EngineCore_DP3 pid=2105275) INFO 10-28 00:07:30 [torch_utils.py:295] Reducing Torch threads from 32 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(EngineCore_DP3 pid=2105275) INFO 10-28 00:07:30 [utils.py:347] Using LBNHC KV cache layout.
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:30 [model_runner.py:424] Model loading took 16.38 GiB memory and 17.182850 seconds
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:30 [model_runner.py:424] Model loading took 16.38 GiB memory and 17.047027 seconds
+(EngineCore_DP1 pid=2105273) INFO 10-28 00:07:30 [torch_utils.py:295] Reducing Torch threads from 32 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(EngineCore_DP1 pid=2105273) INFO 10-28 00:07:30 [utils.py:347] Using LBNHC KV cache layout.
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:30 [model_runner.py:424] Model loading took 16.38 GiB memory and 17.268402 seconds
+(EngineCore_DP2 pid=2105274) INFO 10-28 00:07:30 [torch_utils.py:295] Reducing Torch threads from 32 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(EngineCore_DP2 pid=2105274) INFO 10-28 00:07:30 [utils.py:347] Using LBNHC KV cache layout.
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:30 [topk_topp_sampler.py:124] Using FlashInfer for top-p & top-k sampling.
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:30 [torch_utils.py:295] Reducing Torch threads from 32 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(EngineCore_DP0 pid=2105272) INFO 10-28 00:07:30 [torch_utils.py:295] Reducing Torch threads from 32 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(EngineCore_DP0 pid=2105272) INFO 10-28 00:07:30 [utils.py:347] Using LBNHC KV cache layout.
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:32 [caching.py:342] reconstructed serializable fn from standalone compile artifacts. num_artifacts=3 num_submods=49
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:32 [decorators.py:319] [backbone] Directly load AOT compilation from path /tmp/xuanyu/moe_cache/vllm/torch_compile_cache/torch_aot_compile/60f22740da6d76911ca2716169b284f1f02155635c78892388a741d9c19c237d/rank_0_3/model
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:32 [monitor.py:62] [backbone] torch.compile took 0.33 s in total
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:32 [caching.py:342] reconstructed serializable fn from standalone compile artifacts. num_artifacts=3 num_submods=49
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:32 [decorators.py:319] [backbone] Directly load AOT compilation from path /tmp/xuanyu/moe_cache/vllm/torch_compile_cache/torch_aot_compile/60f22740da6d76911ca2716169b284f1f02155635c78892388a741d9c19c237d/rank_0_1/model
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:32 [monitor.py:62] [backbone] torch.compile took 0.42 s in total
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:32 [caching.py:342] reconstructed serializable fn from standalone compile artifacts. num_artifacts=3 num_submods=49
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:32 [decorators.py:319] [backbone] Directly load AOT compilation from path /tmp/xuanyu/moe_cache/vllm/torch_compile_cache/torch_aot_compile/60f22740da6d76911ca2716169b284f1f02155635c78892388a741d9c19c237d/rank_0_2/model
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:32 [monitor.py:62] [backbone] torch.compile took 0.49 s in total
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:32 [caching.py:342] reconstructed serializable fn from standalone compile artifacts. num_artifacts=3 num_submods=49
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:32 [decorators.py:319] [backbone] Directly load AOT compilation from path /tmp/xuanyu/moe_cache/vllm/torch_compile_cache/torch_aot_compile/60f22740da6d76911ca2716169b284f1f02155635c78892388a741d9c19c237d/rank_0_0/model
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:32 [monitor.py:62] [backbone] torch.compile took 0.50 s in total
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:32 [fused_moe.py:1150] Using configuration from /pscratch/sd/x/xuanyu/moe_imbalance/configs/fused_moe/E=32,N=768,device_name=NVIDIA_A100-SXM4-40GB.json for MoE layer.
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:33 [monitor.py:91] [backbone] Initial profiling/warmup run took 0.77 s
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:33 [monitor.py:91] [backbone] Initial profiling/warmup run took 0.88 s
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:33 [monitor.py:91] [backbone] Initial profiling/warmup run took 0.64 s
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:33 [monitor.py:91] [backbone] Initial profiling/warmup run took 0.61 s
+Capturing CUDA graphs (PIECEWISE):   0%|          | 0/29 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   3%|▎         | 1/29 [00:00<00:04,  5.93it/s]Capturing CUDA graphs (PIECEWISE):   7%|▋         | 2/29 [00:00<00:04,  6.74it/s]Capturing CUDA graphs (PIECEWISE):  10%|█         | 3/29 [00:00<00:03,  6.87it/s]Capturing CUDA graphs (PIECEWISE):  14%|█▍        | 4/29 [00:00<00:03,  7.06it/s]Capturing CUDA graphs (PIECEWISE):  17%|█▋        | 5/29 [00:00<00:03,  6.15it/s]Capturing CUDA graphs (PIECEWISE):  21%|██        | 6/29 [00:00<00:03,  6.44it/s]Capturing CUDA graphs (PIECEWISE):  24%|██▍       | 7/29 [00:01<00:03,  6.71it/s]Capturing CUDA graphs (PIECEWISE):  28%|██▊       | 8/29 [00:01<00:03,  6.95it/s]Capturing CUDA graphs (PIECEWISE):  31%|███       | 9/29 [00:01<00:02,  7.07it/s]Capturing CUDA graphs (PIECEWISE):  34%|███▍      | 10/29 [00:01<00:02,  7.20it/s]Capturing CUDA graphs (PIECEWISE):  38%|███▊      | 11/29 [00:01<00:02,  7.12it/s]Capturing CUDA graphs (PIECEWISE):  41%|████▏     | 12/29 [00:01<00:02,  7.20it/s]Capturing CUDA graphs (PIECEWISE):  45%|████▍     | 13/29 [00:01<00:02,  7.24it/s]Capturing CUDA graphs (PIECEWISE):  48%|████▊     | 14/29 [00:02<00:02,  6.43it/s]Capturing CUDA graphs (PIECEWISE):  52%|█████▏    | 15/29 [00:02<00:02,  6.43it/s]Capturing CUDA graphs (PIECEWISE):  55%|█████▌    | 16/29 [00:02<00:02,  5.94it/s]Capturing CUDA graphs (PIECEWISE):  59%|█████▊    | 17/29 [00:02<00:01,  6.01it/s]Capturing CUDA graphs (PIECEWISE):  62%|██████▏   | 18/29 [00:02<00:01,  5.65it/s]Capturing CUDA graphs (PIECEWISE):  66%|██████▌   | 19/29 [00:02<00:01,  5.77it/s]Capturing CUDA graphs (PIECEWISE):  69%|██████▉   | 20/29 [00:03<00:01,  5.55it/s]Capturing CUDA graphs (PIECEWISE):  72%|███████▏  | 21/29 [00:03<00:01,  5.87it/s]Capturing CUDA graphs (PIECEWISE):  76%|███████▌  | 22/29 [00:03<00:01,  6.18it/s]Capturing CUDA graphs (PIECEWISE):  79%|███████▉  | 23/29 [00:03<00:00,  6.38it/s]Capturing CUDA graphs (PIECEWISE):  83%|████████▎ | 24/29 [00:03<00:00,  6.57it/s]Capturing CUDA graphs (PIECEWISE):  86%|████████▌ | 25/29 [00:03<00:00,  6.67it/s]Capturing CUDA graphs (PIECEWISE):  90%|████████▉ | 26/29 [00:04<00:00,  6.76it/s]Capturing CUDA graphs (PIECEWISE):  93%|█████████▎| 27/29 [00:04<00:00,  6.76it/s]Capturing CUDA graphs (PIECEWISE):  97%|█████████▋| 28/29 [00:04<00:00,  6.86it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 29/29 [00:04<00:00,  6.78it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 29/29 [00:04<00:00,  6.51it/s]
+Capturing CUDA graphs (FULL):   0%|          | 0/2 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):  50%|█████     | 1/2 [00:00<00:00,  7.84it/s]Capturing CUDA graphs (FULL): 100%|██████████| 2/2 [00:00<00:00,  7.84it/s]Capturing CUDA graphs (FULL): 100%|██████████| 2/2 [00:00<00:00,  7.84it/s]
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:39 [model_runner.py:1127] Graph capturing finished in 5 secs, took 0.61 GiB
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:39 [model_runner.py:1127] Graph capturing finished in 5 secs, took 0.61 GiB
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:39 [model_runner.py:1127] Graph capturing finished in 5 secs, took 0.61 GiB
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:39 [model_runner.py:1127] Graph capturing finished in 5 secs, took 0.61 GiB
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:39 [gpu_worker.py:759] Available KV cache memory: 15.94 GiB
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:39 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9000 is equivalent to --gpu-memory-utilization=0.8805 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9195. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.
+(EngineCore_DP0 pid=2105272) INFO 10-28 00:07:39 [kv_cache_utils.py:2327] GPU KV cache size: 174,112 tokens, Maximum concurrency for 4,096 tokens per request: 42.51x
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:40 [kernel_warmup.py:176] JIT kernel warmup starting.
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:40 [kernel_warmup.py:189] JIT kernel warmup finished in 0.00s.
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:40 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9000 is equivalent to --gpu-memory-utilization=0.8805 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9195. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.
+(EngineCore_DP1 pid=2105273) INFO 10-28 00:07:40 [kv_cache_utils.py:2327] GPU KV cache size: 174,112 tokens, Maximum concurrency for 4,096 tokens per request: 42.51x
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:40 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9000 is equivalent to --gpu-memory-utilization=0.8805 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9195. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.
+(EngineCore_DP3 pid=2105275) INFO 10-28 00:07:40 [kv_cache_utils.py:2327] GPU KV cache size: 174,112 tokens, Maximum concurrency for 4,096 tokens per request: 42.51x
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:40 [kernel_warmup.py:176] JIT kernel warmup starting.
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:40 [kernel_warmup.py:189] JIT kernel warmup finished in 0.00s.
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:40 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9000 is equivalent to --gpu-memory-utilization=0.8805 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9195. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.
+(EngineCore_DP2 pid=2105274) INFO 10-28 00:07:40 [kv_cache_utils.py:2327] GPU KV cache size: 174,112 tokens, Maximum concurrency for 4,096 tokens per request: 42.51x
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:40 [kernel_warmup.py:176] JIT kernel warmup starting.
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:40 [kernel_warmup.py:189] JIT kernel warmup finished in 0.00s.
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:40 [kernel_warmup.py:176] JIT kernel warmup starting.
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:40 [kernel_warmup.py:189] JIT kernel warmup finished in 0.00s.
+Capturing CUDA graphs (PIECEWISE):   0%|          | 0/29 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   3%|▎         | 1/29 [00:00<00:04,  6.33it/s]Capturing CUDA graphs (PIECEWISE):   7%|▋         | 2/29 [00:00<00:03,  7.08it/s]Capturing CUDA graphs (PIECEWISE):  10%|█         | 3/29 [00:00<00:03,  7.31it/s]Capturing CUDA graphs (PIECEWISE):  14%|█▍        | 4/29 [00:00<00:03,  7.55it/s]Capturing CUDA graphs (PIECEWISE):  17%|█▋        | 5/29 [00:00<00:03,  7.72it/s]Capturing CUDA graphs (PIECEWISE):  21%|██        | 6/29 [00:00<00:02,  7.70it/s]Capturing CUDA graphs (PIECEWISE):  24%|██▍       | 7/29 [00:00<00:02,  7.80it/s]Capturing CUDA graphs (PIECEWISE):  28%|██▊       | 8/29 [00:01<00:02,  7.77it/s]Capturing CUDA graphs (PIECEWISE):  31%|███       | 9/29 [00:01<00:02,  7.71it/s]Capturing CUDA graphs (PIECEWISE):  34%|███▍      | 10/29 [00:01<00:02,  7.80it/s]Capturing CUDA graphs (PIECEWISE):  38%|███▊      | 11/29 [00:01<00:02,  7.68it/s]Capturing CUDA graphs (PIECEWISE):  41%|████▏     | 12/29 [00:01<00:02,  7.72it/s]Capturing CUDA graphs (PIECEWISE):  45%|████▍     | 13/29 [00:01<00:02,  7.74it/s]Capturing CUDA graphs (PIECEWISE):  48%|████▊     | 14/29 [00:01<00:02,  6.86it/s]Capturing CUDA graphs (PIECEWISE):  52%|█████▏    | 15/29 [00:02<00:02,  6.73it/s]Capturing CUDA graphs (PIECEWISE):  55%|█████▌    | 16/29 [00:02<00:02,  6.19it/s]Capturing CUDA graphs (PIECEWISE):  59%|█████▊    | 17/29 [00:02<00:01,  6.29it/s]Capturing CUDA graphs (PIECEWISE):  62%|██████▏   | 18/29 [00:02<00:01,  5.81it/s]Capturing CUDA graphs (PIECEWISE):  66%|██████▌   | 19/29 [00:02<00:01,  6.01it/s]Capturing CUDA graphs (PIECEWISE):  69%|██████▉   | 20/29 [00:02<00:01,  5.72it/s]Capturing CUDA graphs (PIECEWISE):  72%|███████▏  | 21/29 [00:03<00:01,  6.03it/s]Capturing CUDA graphs (PIECEWISE):  76%|███████▌  | 22/29 [00:03<00:01,  6.24it/s]Capturing CUDA graphs (PIECEWISE):  79%|███████▉  | 23/29 [00:03<00:00,  6.45it/s]Capturing CUDA graphs (PIECEWISE):  83%|████████▎ | 24/29 [00:03<00:00,  6.60it/s]Capturing CUDA graphs (PIECEWISE):  86%|████████▌ | 25/29 [00:03<00:00,  6.70it/s]Capturing CUDA graphs (PIECEWISE):  90%|████████▉ | 26/29 [00:03<00:00,  6.91it/s]Capturing CUDA graphs (PIECEWISE):  93%|█████████▎| 27/29 [00:03<00:00,  7.03it/s]Capturing CUDA graphs (PIECEWISE):  97%|█████████▋| 28/29 [00:04<00:00,  6.98it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 29/29 [00:04<00:00,  7.05it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 29/29 [00:04<00:00,  6.88it/s]
+Capturing CUDA graphs (FULL):   0%|          | 0/16 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):   6%|▋         | 1/16 [00:00<00:01,  7.70it/s]Capturing CUDA graphs (FULL):  12%|█▎        | 2/16 [00:00<00:01,  7.69it/s]Capturing CUDA graphs (FULL):  19%|█▉        | 3/16 [00:00<00:01,  7.47it/s]Capturing CUDA graphs (FULL):  25%|██▌       | 4/16 [00:00<00:01,  7.67it/s]Capturing CUDA graphs (FULL):  31%|███▏      | 5/16 [00:00<00:01,  7.80it/s]Capturing CUDA graphs (FULL):  38%|███▊      | 6/16 [00:00<00:01,  7.81it/s]Capturing CUDA graphs (FULL):  44%|████▍     | 7/16 [00:00<00:01,  7.83it/s]Capturing CUDA graphs (FULL):  50%|█████     | 8/16 [00:01<00:01,  7.87it/s]Capturing CUDA graphs (FULL):  56%|█████▋    | 9/16 [00:01<00:00,  7.72it/s]Capturing CUDA graphs (FULL):  62%|██████▎   | 10/16 [00:01<00:00,  7.84it/s]Capturing CUDA graphs (FULL):  69%|██████▉   | 11/16 [00:01<00:00,  7.92it/s]Capturing CUDA graphs (FULL):  75%|███████▌  | 12/16 [00:01<00:00,  7.84it/s]Capturing CUDA graphs (FULL):  81%|████████▏ | 13/16 [00:01<00:00,  7.90it/s]Capturing CUDA graphs (FULL):  88%|████████▊ | 14/16 [00:01<00:00,  7.84it/s]Capturing CUDA graphs (FULL):  94%|█████████▍| 15/16 [00:01<00:00,  7.81it/s]Capturing CUDA graphs (FULL): 100%|██████████| 16/16 [00:02<00:00,  7.98it/s]Capturing CUDA graphs (FULL): 100%|██████████| 16/16 [00:02<00:00,  7.83it/s]
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:47 [model_runner.py:1127] Graph capturing finished in 7 secs, took 0.22 GiB
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:47 [gpu_worker.py:971] CUDA graph pool memory: 0.22 GiB (actual), 0.77 GiB (estimated), difference: 0.55 GiB (255.9%).
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:47 [gpu_worker.py:1034] Free memory on device (37.93/39.49 GiB) on startup. Desired GPU memory utilization is (0.9, 35.54 GiB). Actual usage is 18.48 GiB for consumed memory (weights + non-torch), 1.12 GiB for peak activation, and 0.22 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=16726373991` (15.58 GiB) to fit into requested memory, or `--kv-cache-memory=19286904832` (17.96 GiB) to fully utilize gpu memory. Current kv cache memory in use is 15.94 GiB.
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:47 [model_runner.py:1127] Graph capturing finished in 7 secs, took 0.22 GiB
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:47 [gpu_worker.py:971] CUDA graph pool memory: 0.22 GiB (actual), 0.77 GiB (estimated), difference: 0.55 GiB (255.9%).
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:47 [gpu_worker.py:1034] Free memory on device (37.93/39.49 GiB) on startup. Desired GPU memory utilization is (0.9, 35.54 GiB). Actual usage is 18.48 GiB for consumed memory (weights + non-torch), 1.12 GiB for peak activation, and 0.22 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=16726373991` (15.58 GiB) to fit into requested memory, or `--kv-cache-memory=19286904832` (17.96 GiB) to fully utilize gpu memory. Current kv cache memory in use is 15.94 GiB.
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:47 [model_runner.py:1127] Graph capturing finished in 7 secs, took 0.22 GiB
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:47 [gpu_worker.py:971] CUDA graph pool memory: 0.22 GiB (actual), 0.77 GiB (estimated), difference: 0.55 GiB (255.9%).
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:47 [gpu_worker.py:1034] Free memory on device (37.93/39.49 GiB) on startup. Desired GPU memory utilization is (0.9, 35.54 GiB). Actual usage is 18.48 GiB for consumed memory (weights + non-torch), 1.12 GiB for peak activation, and 0.22 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=16726373991` (15.58 GiB) to fit into requested memory, or `--kv-cache-memory=19286904832` (17.96 GiB) to fully utilize gpu memory. Current kv cache memory in use is 15.94 GiB.
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:47 [model_runner.py:1127] Graph capturing finished in 7 secs, took 0.22 GiB
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:47 [gpu_worker.py:971] CUDA graph pool memory: 0.22 GiB (actual), 0.77 GiB (estimated), difference: 0.55 GiB (255.9%).
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:47 [gpu_worker.py:1034] Free memory on device (37.93/39.49 GiB) on startup. Desired GPU memory utilization is (0.9, 35.54 GiB). Actual usage is 18.48 GiB for consumed memory (weights + non-torch), 1.12 GiB for peak activation, and 0.22 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=16726373991` (15.58 GiB) to fit into requested memory, or `--kv-cache-memory=19286904832` (17.96 GiB) to fully utilize gpu memory. Current kv cache memory in use is 15.94 GiB.
+(Worker_DP1_EP1 pid=2107019) INFO 10-28 00:07:48 [jit_monitor.py:84] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:07:48 [jit_monitor.py:84] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(Worker_DP3_EP3 pid=2107020) INFO 10-28 00:07:48 [jit_monitor.py:84] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(Worker_DP2_EP2 pid=2107018) INFO 10-28 00:07:48 [jit_monitor.py:84] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(EngineCore_DP0 pid=2105272) INFO 10-28 00:07:49 [core.py:395] init engine (profile, create kv cache, warmup model) took 18.39 s (compilation: 0.50 s)
+(EngineCore_DP2 pid=2105274) INFO 10-28 00:07:49 [core.py:395] init engine (profile, create kv cache, warmup model) took 18.44 s (compilation: 0.49 s)
+(EngineCore_DP1 pid=2105273) INFO 10-28 00:07:49 [core.py:395] init engine (profile, create kv cache, warmup model) took 18.48 s (compilation: 0.42 s)
+(EngineCore_DP3 pid=2105275) INFO 10-28 00:07:49 [core.py:395] init engine (profile, create kv cache, warmup model) took 18.68 s (compilation: 0.33 s)
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 1790.91it/s]
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 2201.97it/s]
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 1891.54it/s]
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 1724.42it/s]
+(VLLM_DP_Coordinator pid=2104929) INFO 10-28 00:07:50 [coordinator.py:258] All engine subscriptions received by DP coordinator
+(ApiServer_1 pid=2105277) WARNING 10-28 00:07:50 [loggers.py:1386] AsyncLLM created with api_server_count more than 1; disabling stats logging to avoid incomplete stats.
+(ApiServer_2 pid=2105278) WARNING 10-28 00:07:50 [loggers.py:1386] AsyncLLM created with api_server_count more than 1; disabling stats logging to avoid incomplete stats.
+(ApiServer_3 pid=2105279) WARNING 10-28 00:07:50 [loggers.py:1386] AsyncLLM created with api_server_count more than 1; disabling stats logging to avoid incomplete stats.
+(ApiServer_0 pid=2105276) WARNING 10-28 00:07:50 [loggers.py:1386] AsyncLLM created with api_server_count more than 1; disabling stats logging to avoid incomplete stats.
+(EngineCore_DP1 pid=2105273) INFO 10-28 00:07:50 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(EngineCore_DP3 pid=2105275) INFO 10-28 00:07:50 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(EngineCore_DP2 pid=2105274) INFO 10-28 00:07:50 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(EngineCore_DP0 pid=2105272) INFO 10-28 00:07:50 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(MainProcess pid=2104687) INFO 10-28 00:07:50 [utils.py:551] Waiting for API servers to complete ...
+(ApiServer_3 pid=2105279) WARNING 10-28 00:07:50 [async_llm.py:235] Frontend CPU profiling is disabled when multiple API server processes share an engine.
+(ApiServer_1 pid=2105277) WARNING 10-28 00:07:50 [async_llm.py:235] Frontend CPU profiling is disabled when multiple API server processes share an engine.
+(ApiServer_2 pid=2105278) WARNING 10-28 00:07:50 [async_llm.py:235] Frontend CPU profiling is disabled when multiple API server processes share an engine.
+(ApiServer_0 pid=2105276) WARNING 10-28 00:07:50 [async_llm.py:235] Frontend CPU profiling is disabled when multiple API server processes share an engine.
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:50 [entry.py:136] Supported tasks: ['generate']
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:50 [entry.py:136] Supported tasks: ['generate']
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:50 [entry.py:136] Supported tasks: ['generate']
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:50 [entry.py:136] Supported tasks: ['generate']
+(ApiServer_3 pid=2105279) WARNING 10-28 00:07:50 [api_router.py:60] Profiler with mode 'torch' is enabled in the API server. This should ONLY be used for local development!
+(ApiServer_1 pid=2105277) WARNING 10-28 00:07:50 [api_router.py:60] Profiler with mode 'torch' is enabled in the API server. This should ONLY be used for local development!
+(ApiServer_0 pid=2105276) WARNING 10-28 00:07:50 [api_router.py:60] Profiler with mode 'torch' is enabled in the API server. This should ONLY be used for local development!
+(ApiServer_2 pid=2105278) WARNING 10-28 00:07:50 [api_router.py:60] Profiler with mode 'torch' is enabled in the API server. This should ONLY be used for local development!
+(ApiServer_1 pid=2105277) WARNING 10-28 00:07:50 [__init__.py:44] SECURITY WARNING: Development endpoints are enabled! This should NOT be used in production!
+(ApiServer_3 pid=2105279) WARNING 10-28 00:07:50 [__init__.py:44] SECURITY WARNING: Development endpoints are enabled! This should NOT be used in production!
+(ApiServer_0 pid=2105276) WARNING 10-28 00:07:50 [__init__.py:44] SECURITY WARNING: Development endpoints are enabled! This should NOT be used in production!
+(ApiServer_2 pid=2105278) WARNING 10-28 00:07:50 [__init__.py:44] SECURITY WARNING: Development endpoints are enabled! This should NOT be used in production!
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:50 [factories.py:89] Scale-out endpoints are disabled. Restart vllm serve with --enable-scale-out to enable them.
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:50 [factories.py:89] Scale-out endpoints are disabled. Restart vllm serve with --enable-scale-out to enable them.
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:50 [factories.py:89] Scale-out endpoints are disabled. Restart vllm serve with --enable-scale-out to enable them.
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:50 [factories.py:89] Scale-out endpoints are disabled. Restart vllm serve with --enable-scale-out to enable them.
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:50 [hf.py:648] Detected the chat template content format to be 'string'. You can set `--chat-template-content-format` to override this.
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:50 [hf.py:648] Detected the chat template content format to be 'string'. You can set `--chat-template-content-format` to override this.
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:50 [hf.py:648] Detected the chat template content format to be 'string'. You can set `--chat-template-content-format` to override this.
+(ApiServer_1 pid=2105277) WARNING 10-28 00:07:50 [model.py:1893] Default vLLM sampling parameters have been overridden by the model's `generation_config.json`: `{'temperature': 0.6, 'top_k': 20, 'top_p': 0.95}`. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:50 [hf.py:648] Detected the chat template content format to be 'string'. You can set `--chat-template-content-format` to override this.
+(ApiServer_2 pid=2105278) WARNING 10-28 00:07:50 [model.py:1893] Default vLLM sampling parameters have been overridden by the model's `generation_config.json`: `{'temperature': 0.6, 'top_k': 20, 'top_p': 0.95}`. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(ApiServer_3 pid=2105279) WARNING 10-28 00:07:50 [model.py:1893] Default vLLM sampling parameters have been overridden by the model's `generation_config.json`: `{'temperature': 0.6, 'top_k': 20, 'top_p': 0.95}`. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(ApiServer_0 pid=2105276) WARNING 10-28 00:07:50 [model.py:1893] Default vLLM sampling parameters have been overridden by the model's `generation_config.json`: `{'temperature': 0.6, 'top_k': 20, 'top_p': 0.95}`. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [entry.py:140] Starting vLLM server on http://0.0.0.0:8000
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:186] Available routes are:
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /openapi.json, Methods: HEAD, GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /docs, Methods: HEAD, GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /docs/oauth2-redirect, Methods: HEAD, GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /redoc, Methods: HEAD, GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /load, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /version, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /kv_event_sources, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /health, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /metrics, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_profile, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /stop_profile, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /tokenize, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /detokenize, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/models, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/systemone, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /ping, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /ping, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /invocations, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_prefix_cache, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_mm_cache, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_encoder_cache, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /collective_rpc, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /server_info, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /sleep, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /release_kv_cache_memory, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /wake_up, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_sleeping, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /pause, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /resume, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /abort_requests, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_paused, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /init_weight_transfer_engine, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /shutdown_weight_transfer_engine, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_weight_update, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_draft_weight_update, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /update_weights, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /finish_weight_update, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /update_weight_version, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /weight_info, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /weight_checker, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /get_world_size, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/batch, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/{response_id}, Methods: GET
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/{response_id}/cancel, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages/count_tokens, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /generative_scoring, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /scale_elastic_ep, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_scaling_elastic_ep, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/render, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages/render, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions/render, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/render, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/derender, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions/derender, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /inference/v1/generate, Methods: POST
+(ApiServer_1 pid=2105277) INFO 10-28 00:07:51 [launcher.py:195] Route: /inference/v1/abort_requests, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [entry.py:140] Starting vLLM server on http://0.0.0.0:8000
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:186] Available routes are:
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /openapi.json, Methods: GET, HEAD
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /docs, Methods: GET, HEAD
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /docs/oauth2-redirect, Methods: GET, HEAD
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /redoc, Methods: GET, HEAD
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /load, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /version, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /kv_event_sources, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /health, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /metrics, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_profile, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /stop_profile, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /tokenize, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /detokenize, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/models, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/systemone, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /ping, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /ping, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /invocations, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_prefix_cache, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_mm_cache, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_encoder_cache, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /collective_rpc, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /server_info, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /sleep, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /release_kv_cache_memory, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /wake_up, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_sleeping, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /pause, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /resume, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /abort_requests, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_paused, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /init_weight_transfer_engine, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /shutdown_weight_transfer_engine, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_weight_update, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_draft_weight_update, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /update_weights, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /finish_weight_update, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /update_weight_version, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /weight_info, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /weight_checker, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /get_world_size, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/batch, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/{response_id}, Methods: GET
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/{response_id}/cancel, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages/count_tokens, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /generative_scoring, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /scale_elastic_ep, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_scaling_elastic_ep, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/render, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages/render, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions/render, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/render, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/derender, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions/derender, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /inference/v1/generate, Methods: POST
+(ApiServer_2 pid=2105278) INFO 10-28 00:07:51 [launcher.py:195] Route: /inference/v1/abort_requests, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [entry.py:140] Starting vLLM server on http://0.0.0.0:8000
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:186] Available routes are:
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /openapi.json, Methods: HEAD, GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /docs, Methods: HEAD, GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /docs/oauth2-redirect, Methods: HEAD, GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /redoc, Methods: HEAD, GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /load, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /version, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /kv_event_sources, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /health, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /metrics, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_profile, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /stop_profile, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /tokenize, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /detokenize, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/models, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/systemone, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /ping, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /ping, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /invocations, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_prefix_cache, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_mm_cache, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_encoder_cache, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /collective_rpc, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /server_info, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /sleep, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /release_kv_cache_memory, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /wake_up, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_sleeping, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /pause, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /resume, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /abort_requests, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_paused, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /init_weight_transfer_engine, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /shutdown_weight_transfer_engine, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_weight_update, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_draft_weight_update, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /update_weights, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /finish_weight_update, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /update_weight_version, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /weight_info, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /weight_checker, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /get_world_size, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/batch, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/{response_id}, Methods: GET
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/{response_id}/cancel, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages/count_tokens, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /generative_scoring, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /scale_elastic_ep, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_scaling_elastic_ep, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/render, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages/render, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions/render, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/render, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/derender, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions/derender, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /inference/v1/generate, Methods: POST
+(ApiServer_3 pid=2105279) INFO 10-28 00:07:51 [launcher.py:195] Route: /inference/v1/abort_requests, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [entry.py:140] Starting vLLM server on http://0.0.0.0:8000
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:186] Available routes are:
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /openapi.json, Methods: HEAD, GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /docs, Methods: HEAD, GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /docs/oauth2-redirect, Methods: HEAD, GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /redoc, Methods: HEAD, GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /load, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /version, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /kv_event_sources, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /health, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /metrics, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_profile, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /stop_profile, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /tokenize, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /detokenize, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/models, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/systemone, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /ping, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /ping, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /invocations, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_prefix_cache, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_mm_cache, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /reset_encoder_cache, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /collective_rpc, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /server_info, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /sleep, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /release_kv_cache_memory, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /wake_up, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_sleeping, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /pause, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /resume, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /abort_requests, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_paused, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /init_weight_transfer_engine, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /shutdown_weight_transfer_engine, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_weight_update, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /start_draft_weight_update, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /update_weights, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /finish_weight_update, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /update_weight_version, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /weight_info, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /weight_checker, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /get_world_size, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/batch, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/{response_id}, Methods: GET
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/{response_id}/cancel, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages/count_tokens, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /generative_scoring, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /scale_elastic_ep, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /is_scaling_elastic_ep, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/render, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/messages/render, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions/render, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/responses/render, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/chat/completions/derender, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /v1/completions/derender, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /inference/v1/generate, Methods: POST
+(ApiServer_0 pid=2105276) INFO 10-28 00:07:51 [launcher.py:195] Route: /inference/v1/abort_requests, Methods: POST
+INFO:     Started server process [2105278]
+INFO:     Waiting for application startup.
+INFO:     Started server process [2105277]
+INFO:     Waiting for application startup.
+INFO:     Started server process [2105279]
+INFO:     Waiting for application startup.
+INFO:     Started server process [2105276]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     127.0.0.1:54244 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50654 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50654 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50654 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50680 - "POST /v1/completions HTTP/1.1" 200 OK
+(Worker_DP0_EP0 pid=2107021) WARNING 10-28 00:08:37 [jit_monitor.py:140] Triton kernel JIT compilation during inference: fused_moe_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+INFO:     127.0.0.1:50662 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50670 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50698 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50676 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50688 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50704 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50766 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50712 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50738 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50750 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50774 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50764 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50722 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50802 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50788 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50814 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50824 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50836 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50840 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50850 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50852 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50856 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50872 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50886 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50900 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50908 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50936 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50918 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50922 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50958 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50926 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50972 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50986 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51014 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50946 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50994 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51024 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51066 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51036 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51004 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51044 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51082 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51050 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51104 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51094 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51142 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51110 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51126 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51086 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51168 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51178 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51158 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51188 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51194 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51198 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51210 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51202 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51220 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51250 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51246 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51234 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51256 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51266 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51258 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51272 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51280 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51284 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51300 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51306 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51310 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51320 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51314 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51318 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51352 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51330 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51340 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51354 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51334 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51364 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51378 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51358 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51388 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51394 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51400 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51404 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51446 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51420 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51454 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51434 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51430 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51460 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51478 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51486 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51500 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51468 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51512 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51528 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51536 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51538 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51554 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51564 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51572 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51574 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51582 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51594 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51606 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51622 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51626 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51636 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51664 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51656 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51642 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51614 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51684 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51688 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51666 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51674 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51702 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51704 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51712 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51714 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51728 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51738 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51746 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51748 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51750 - "POST /v1/completions HTTP/1.1" 200 OK
+(VLLM_DP_Coordinator pid=2104929) WARNING 10-28 00:08:37 [coordinator.py:414] Received stats for out-of-order step (0, 2) from engine 1 (expected > (0, 3))
+INFO:     127.0.0.1:50654 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50670 - "GET /metrics HTTP/1.1" 200 OK
+(ApiServer_3 pid=2105279) INFO 10-28 00:08:52 [api_router.py:39] Starting profiler...
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:08:52 [wrapper.py:49] GPU profiling will stop after 80 worker steps, or when stop_profile is received.
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:08:52 [wrapper.py:243] Torch profiling enabled. Traces will be saved to: /pscratch/sd/x/xuanyu/moe_imbalance/results/profile/ngpu4/zipf_1.0/traces
+USDT:2026-10-28 00:08:52 2107020:2107020 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 00:08:52 2107019:2107019 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 00:08:52 2107021:2107021 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 00:08:52 2107018:2107018 SyncActivityProfilerHandler.cpp:52] profiler_start
+(ApiServer_3 pid=2105279) INFO 10-28 00:08:52 [api_router.py:44] Profiler started.
+INFO:     127.0.0.1:47212 - "POST /start_profile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41876 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41876 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41876 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41892 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41916 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41920 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41902 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41924 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41940 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41958 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41948 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41970 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41918 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41946 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41986 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41980 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42014 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41998 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41954 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42042 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42018 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42052 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42034 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42074 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42066 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41988 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42054 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42102 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42090 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42020 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42076 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42126 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42024 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42116 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42118 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42142 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42158 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42166 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42062 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42208 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42190 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42086 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42178 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42250 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42212 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42130 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42278 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42234 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42274 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42132 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42260 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42318 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42310 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42334 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42202 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42340 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42218 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42294 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42338 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42344 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42358 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42368 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42376 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42388 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42400 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42410 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42416 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42428 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42444 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42458 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42460 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42464 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42480 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42494 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42506 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42512 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42526 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42538 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42544 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42574 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42558 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42546 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42584 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42594 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42606 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42618 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42626 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42630 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42634 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42640 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42656 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42662 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42670 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42680 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42696 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42706 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42716 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42766 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42730 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42812 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42752 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42736 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42770 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42820 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42796 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42794 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42784 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42838 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42858 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42852 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42826 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42864 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42868 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42882 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42894 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42916 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42900 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42920 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42932 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42938 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42944 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42950 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42966 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42952 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42980 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42992 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43004 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43016 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43024 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43032 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43052 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43048 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43066 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43070 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43086 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43098 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43102 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43108 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43120 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43130 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43146 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43148 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43152 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43154 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43166 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43178 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43212 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43186 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43218 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43200 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43226 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43232 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43236 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43242 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43250 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43254 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43258 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43262 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43274 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43290 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43298 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43314 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43324 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43332 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43340 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43350 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43352 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43360 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43374 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43422 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43406 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43394 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43388 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43434 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43414 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43450 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43440 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43490 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43466 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43504 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43480 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43472 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43508 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43522 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43524 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43530 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43542 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43558 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43574 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43620 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43584 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43612 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43636 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43668 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43598 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43646 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43660 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43682 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43694 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43706 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43720 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43734 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43746 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43750 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43756 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43768 - "POST /v1/completions HTTP/1.1" 200 OK
+(VLLM_DP_Coordinator pid=2104929) WARNING 10-28 00:09:33 [coordinator.py:414] Received stats for out-of-order step (1, 2) from engine 2 (expected > (1, 3))
+(VLLM_DP_Coordinator pid=2104929) WARNING 10-28 00:09:33 [coordinator.py:414] Received stats for out-of-order step (1, 2) from engine 1 (expected > (1, 3))
+(VLLM_DP_Coordinator pid=2104929) WARNING 10-28 00:09:33 [coordinator.py:414] Received stats for out-of-order step (1, 2) from engine 0 (expected > (1, 3))
+INFO:     127.0.0.1:43778 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43782 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43818 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43772 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43790 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43840 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43816 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43848 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43902 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43830 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43910 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43770 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43874 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43864 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43934 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43918 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43914 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43800 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43954 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43938 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43844 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43890 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43990 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43982 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43966 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44022 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44034 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44016 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44066 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44060 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44070 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43924 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44078 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44102 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44090 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43960 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43996 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44156 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44160 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44140 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44166 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44182 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44194 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44010 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44210 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44214 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44196 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44234 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44246 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44046 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44244 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44272 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44114 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44276 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44258 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44300 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44310 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44284 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44130 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44332 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44172 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44330 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44344 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44228 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44370 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44240 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44374 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44350 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44282 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44398 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44296 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44408 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44448 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44382 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44324 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44470 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44456 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44364 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44506 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44432 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44422 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44468 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44548 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44426 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44458 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44582 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44490 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44474 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44614 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44520 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44476 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44644 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44536 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44552 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44528 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44686 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44580 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44698 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44564 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44588 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44742 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44606 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44626 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44604 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44648 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44640 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44688 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44676 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44654 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44704 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44720 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44670 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44764 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44752 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44724 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44738 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44774 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44786 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44796 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44844 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44802 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44810 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44828 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44820 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44856 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44854 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44868 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44846 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44888 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44884 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44898 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44908 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44932 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44934 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44910 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44926 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44952 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44954 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44940 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44956 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44970 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44974 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44990 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44992 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45000 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45008 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45012 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45020 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45032 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45048 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45084 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45064 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45076 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45086 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45082 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45094 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45098 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45100 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45110 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45114 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45122 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45124 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45138 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45144 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45168 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45160 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45170 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45186 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45188 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45182 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45174 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45224 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45212 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45200 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45180 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45234 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45244 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45246 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45256 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45264 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45274 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45278 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45284 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45290 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45312 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45320 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45314 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45332 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45358 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45346 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45370 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45392 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45382 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45404 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45420 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45444 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45434 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45456 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45438 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45494 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45498 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45470 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45486 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45506 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45530 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45512 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45516 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45538 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45542 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45544 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45548 - "POST /v1/completions HTTP/1.1" 200 OK
+(VLLM_DP_Coordinator pid=2104929) WARNING 10-28 00:09:33 [coordinator.py:414] Received stats for out-of-order step (1, 3) from engine 1 (expected > (1, 4))
+(VLLM_DP_Coordinator pid=2104929) WARNING 10-28 00:09:33 [coordinator.py:414] Received stats for out-of-order step (1, 3) from engine 2 (expected > (1, 4))
+(VLLM_DP_Coordinator pid=2104929) WARNING 10-28 00:09:33 [coordinator.py:414] Received stats for out-of-order step (1, 3) from engine 0 (expected > (1, 4))
+INFO:     127.0.0.1:45570 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45594 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45584 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45558 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45618 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45628 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45638 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45602 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45652 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45654 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45658 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45672 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45678 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45670 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45700 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45686 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45722 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45736 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45716 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45752 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45780 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45774 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45768 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45792 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45812 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45814 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45796 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45836 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45832 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45848 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45816 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45860 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45876 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45894 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45888 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45906 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45908 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45924 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45936 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45944 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45956 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45960 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45964 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46012 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46006 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45978 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45990 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46026 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46014 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46046 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46030 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46072 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46048 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46058 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46074 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46100 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46106 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46086 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46090 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46134 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46112 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46150 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46128 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46184 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46160 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46152 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46168 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46186 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46208 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46192 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46232 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46200 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46220 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46226 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46248 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46278 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46268 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46282 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46258 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46320 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46300 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46304 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46294 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46322 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46352 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46330 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46340 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46376 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46366 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46392 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46370 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46432 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46410 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46402 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46420 - "POST /v1/completions HTTP/1.1" 200 OK
+(VLLM_DP_Coordinator pid=2104929) WARNING 10-28 00:09:34 [coordinator.py:414] Received stats for out-of-order step (1, 4) from engine 0 (expected > (1, 5))
+(VLLM_DP_Coordinator pid=2104929) WARNING 10-28 00:09:34 [coordinator.py:414] Received stats for out-of-order step (1, 4) from engine 3 (expected > (1, 5))
+(VLLM_DP_Coordinator pid=2104929) WARNING 10-28 00:09:34 [coordinator.py:414] Received stats for out-of-order step (1, 4) from engine 2 (expected > (1, 5))
+USDT:2026-10-28 00:09:41 2107020:2107020 SyncActivityProfilerHandler.cpp:59] profiler_stop
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:10:10 [wrapper.py:161] Max profiling iterations reached. Stopping profiler...
+USDT:2026-10-28 00:10:11 2107018:2107018 SyncActivityProfilerHandler.cpp:59] profiler_stop
+USDT:2026-10-28 00:10:11 2107019:2107019 SyncActivityProfilerHandler.cpp:59] profiler_stop
+USDT:2026-10-28 00:10:11 2107021:2107021 SyncActivityProfilerHandler.cpp:59] profiler_stop
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+               execute_context_0(0)_generation_104(104)         0.00%       0.000us         0.00%       0.000us       0.000us        4.165s        50.01%        4.165s      31.550ms           132  
+                                      vllm::moe_forward         2.37%     903.789ms        13.94%        5.323s       7.393ms        3.463s        41.59%        5.241s       7.280ms           720  
+                                       fused_moe_kernel         0.00%       0.000us         0.00%       0.000us       0.000us        2.722s        32.69%        2.722s     350.086us          7776  
+ncclDevKernel_ReduceScatter_Sum_bf16_RING_LL(ncclDev...         0.00%       0.000us         0.00%       0.000us       0.000us        1.057s        12.69%        1.057s     282.286us          3744  
+                                    Command Buffer Full        10.92%        4.171s        10.92%        4.171s     664.454us     828.905ms         9.95%     828.905ms     132.054us          6277  
+                                               aten::mm         0.15%      57.428ms         0.42%     158.564ms      70.787us     809.939ms         9.73%     836.050ms     373.237us          2240  
+ampere_bf16_s16816gemm_bf16_128x256_ldg8_f2f_stages_...         0.00%       0.000us         0.00%       0.000us       0.000us     727.762ms         8.74%     727.762ms     583.142us          1248  
+                                _vllm_fa2_C::varlen_fwd         0.05%      18.654ms         0.12%      47.462ms      65.919us     651.860ms         7.83%     663.837ms     921.996us           720  
+void flash::flash_fwd_splitkv_kernel<Flash_fwd_kerne...         0.00%       0.000us         0.00%       0.000us       0.000us     651.531ms         7.82%     651.531ms     969.540us           672  
+void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bf...         0.00%       0.000us         0.00%       0.000us       0.000us     591.486ms         7.10%     591.486ms     152.131us          3888  
+                                       _C::silu_and_mul         0.02%       7.707ms         0.05%      19.329ms      26.846us     557.782ms         6.70%     570.067ms     791.760us           720  
+void flash::flash_fwd_splitkv_kernel<Flash_fwd_kerne...         0.00%       0.000us         0.00%       0.000us       0.000us     552.540ms         6.63%     552.540ms     171.810us          3216  
+ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsSto...         0.00%       0.000us         0.00%       0.000us       0.000us     538.067ms         6.46%     538.067ms     143.715us          3744  
+              execute_context_9(8097)_generation_95(95)         0.00%       0.000us         0.00%       0.000us       0.000us     484.091ms         5.81%     484.091ms     484.091ms             1  
+              execute_context_9(8105)_generation_87(87)         0.00%       0.000us         0.00%       0.000us       0.000us     479.115ms         5.75%     479.115ms     479.115ms             1  
+              execute_context_9(8113)_generation_79(79)         0.00%       0.000us         0.00%       0.000us       0.000us     474.654ms         5.70%     474.654ms     474.654ms             1  
+              execute_context_9(8121)_generation_71(71)         0.00%       0.000us         0.00%       0.000us       0.000us     469.380ms         5.64%     469.380ms     469.380ms             1  
+              execute_context_9(8129)_generation_63(63)         0.00%       0.000us         0.00%       0.000us       0.000us     464.840ms         5.58%     464.840ms     464.840ms             1  
+              execute_context_9(8137)_generation_55(55)         0.00%       0.000us         0.00%       0.000us       0.000us     460.083ms         5.52%     460.083ms     460.083ms             1  
+              execute_context_9(8145)_generation_47(47)         0.00%       0.000us         0.00%       0.000us       0.000us     455.585ms         5.47%     455.585ms     455.585ms             1  
+              execute_context_9(8153)_generation_39(39)         0.00%       0.000us         0.00%       0.000us       0.000us     451.836ms         5.43%     451.836ms     451.836ms             1  
+              execute_context_9(8161)_generation_31(31)         0.00%       0.000us         0.00%       0.000us       0.000us     446.884ms         5.37%     446.884ms     446.884ms             1  
+              execute_context_9(8169)_generation_23(23)         0.00%       0.000us         0.00%       0.000us       0.000us     443.156ms         5.32%     443.156ms     443.156ms             1  
+              execute_context_9(8177)_generation_15(15)         0.00%       0.000us         0.00%       0.000us       0.000us     438.723ms         5.27%     438.723ms     438.723ms             1  
+                execute_context_8(8192)_generation_0(0)         0.00%       0.000us         0.00%       0.000us       0.000us     435.849ms         5.23%     435.849ms     435.849ms             1  
+                execute_context_8(8184)_generation_8(8)         0.00%       0.000us         0.00%       0.000us       0.000us     435.419ms         5.23%     435.419ms     435.419ms             1  
+void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, lo...         0.00%       0.000us         0.00%       0.000us       0.000us     215.761ms         2.59%     215.761ms      55.494us          3888  
+                                        _moe_C::moe_sum         0.02%       6.795ms         0.08%      29.194ms      40.548us     192.015ms         2.31%     201.378ms     279.692us           720  
+                           _moe_C::moe_align_block_size         0.03%      13.094ms         0.13%      49.984ms      69.423us     128.987ms         1.55%     132.487ms     184.010us           720  
+                                     triton_red_fused_2         0.00%       0.000us         0.00%       0.000us       0.000us     124.842ms         1.50%     124.842ms      32.793us          3807  
+void vllm::moe::moe_align_block_size_kernel<long>(lo...         0.00%       0.000us         0.00%       0.000us       0.000us     123.253ms         1.48%     123.253ms      31.701us          3888  
+ncclDevKernel_AllGatherV_RING_LL(ncclDevKernelArgsSt...         0.00%       0.000us         0.00%       0.000us       0.000us     119.547ms         1.44%     119.547ms     276.728us           432  
+             execute_context_1(613)_generation_103(103)         0.00%       0.000us         0.00%       0.000us       0.000us     118.190ms         1.42%     118.190ms     118.190ms             1  
+                                     triton_red_fused_2         0.03%      13.321ms         0.07%      25.913ms      36.756us     104.727ms         1.26%     109.293ms     155.026us           705  
+ncclDevKernel_Reduce_Sum_bf16_RING_LL(ncclDevKernelA...         0.00%       0.000us         0.00%       0.000us       0.000us     103.012ms         1.24%     103.012ms     715.359us           144  
+ampere_bf16_s16816gemm_bf16_128x128_ldg8_f2f_stages_...         0.00%       0.000us         0.00%       0.000us       0.000us      91.547ms         1.10%      91.547ms      23.840us          3840  
+                  triton_red_fused_fused_add_rms_norm_1         0.00%       0.000us         0.00%       0.000us       0.000us      85.593ms         1.03%      85.593ms      22.015us          3888  
+ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_6...         0.00%       0.000us         0.00%       0.000us       0.000us      81.047ms         0.97%      81.047ms      25.583us          3168  
+void at::native::sbtopk::gatherTopK<float, unsigned ...         0.00%       0.000us         0.00%       0.000us       0.000us      77.209ms         0.93%      77.209ms      20.107us          3840  
+                  triton_red_fused_fused_add_rms_norm_1         0.04%      14.940ms         0.08%      29.931ms      41.571us      74.614ms         0.90%      77.612ms     107.794us           720  
+      triton_red_fused_fused_add_rms_norm_moe_forward_0         0.00%       0.000us         0.00%       0.000us       0.000us      67.180ms         0.81%      67.180ms      17.279us          3888  
+                                             aten::topk         0.04%      14.679ms         1.16%     444.402ms     617.226us      61.708ms         0.74%     163.843ms     227.560us           720  
+      triton_red_fused_fused_add_rms_norm_moe_forward_0         0.04%      13.367ms         0.12%      44.715ms      62.104us      56.201ms         0.67%      58.884ms      81.783us           720  
+void vllm::reshape_and_cache_flash_kernel<__nv_bfloa...         0.00%       0.000us         0.00%       0.000us       0.000us      53.887ms         0.65%      53.887ms      13.860us          3888  
+ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_...         0.00%       0.000us         0.00%       0.000us       0.000us      45.027ms         0.54%      45.027ms     369.073us           122  
+                  _C_cache_ops::reshape_and_cache_flash         0.03%      10.890ms         0.10%      37.313ms      51.824us      43.401ms         0.52%      45.191ms      62.765us           720  
+void vllm::moe::count_and_sort_expert_tokens_kernel<...         0.00%       0.000us         0.00%       0.000us       0.000us      33.702ms         0.40%      33.702ms       8.668us          3888  
+void at::native::elementwise_kernel<128, 4, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us      29.347ms         0.35%      29.347ms       4.632us          6336  
+void at::native::bitonicSortKVInPlace<2, -1, 16, 16,...         0.00%       0.000us         0.00%       0.000us       0.000us      28.701ms         0.34%      28.701ms       7.474us          3840  
+void flashinfer::sampling::RadixTopKMaskLogitsKernel...         0.00%       0.000us         0.00%       0.000us       0.000us      18.345ms         0.22%      18.345ms     229.318us            80  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us      18.123ms         0.22%      18.123ms       2.331us          7776  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us      15.779ms         0.19%      15.779ms       2.029us          7776  
+                                         aten::_softmax         0.00%     945.678us         0.03%      11.800ms     147.498us      15.558ms         0.19%      17.260ms     215.752us            80  
+void at::native::(anonymous namespace)::cunn_SoftMax...         0.00%       0.000us         0.00%       0.000us       0.000us      15.558ms         0.19%      15.558ms     194.478us            80  
+void cutlass::Kernel2<cutlass_80_tensorop_s16816gemm...         0.00%       0.000us         0.00%       0.000us       0.000us      15.065ms         0.18%      15.065ms       4.684us          3216  
+void at::native::(anonymous namespace)::distribution...         0.00%       0.000us         0.00%       0.000us       0.000us      14.101ms         0.17%      14.101ms       3.627us          3888  
+void cublasLt::splitKreduce_kernel<32, 16, int, __nv...         0.00%       0.000us         0.00%       0.000us       0.000us      13.512ms         0.16%      13.512ms       4.265us          3168  
+void at::native::elementwise_kernel<128, 2, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us      12.448ms         0.15%      12.448ms       3.242us          3840  
+void at::native::elementwise_kernel<128, 2, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us      10.058ms         0.12%      10.058ms       2.587us          3888  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       8.799ms         0.11%       8.799ms       2.263us          3888  
+void cublasLt::splitKreduce_kernel<32, 16, int, floa...         0.00%       0.000us         0.00%       0.000us       0.000us       8.075ms         0.10%       8.075ms       2.511us          3216  
+void at::native::elementwise_kernel<128, 2, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us       7.620ms         0.09%       7.620ms       2.405us          3168  
+                                            aten::copy_         0.03%      11.371ms         0.05%      20.926ms       4.622us       7.523ms         0.09%       7.560ms       1.670us          4528  
+void flashinfer::sampling::TopPSamplingFromProbKerne...         0.00%       0.000us         0.00%       0.000us       0.000us       7.302ms         0.09%       7.302ms      91.276us            80  
+                                    _temperature_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       6.899ms         0.08%       6.899ms      86.244us            80  
+                                              aten::log         0.03%      12.417ms         1.64%     624.890ms     433.951us       6.442ms         0.08%      11.471ms       7.966us          1440  
+void at::native::unrolled_elementwise_kernel<at::nat...         0.00%       0.000us         0.00%       0.000us       0.000us       6.370ms         0.08%       6.370ms      79.629us            80  
+void at::native::vectorized_elementwise_kernel<2, at...         0.00%       0.000us         0.00%       0.000us       0.000us       6.083ms         0.07%       6.083ms       1.513us          4022  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       6.038ms         0.07%       6.038ms       1.553us          3888  
+                                         aten::uniform_         0.02%       8.377ms         0.06%      23.914ms      33.214us       6.011ms         0.07%       6.106ms       8.481us           720  
+                                              aten::neg         0.03%      10.931ms         3.70%        1.414s     982.110us       5.692ms         0.07%      10.223ms       7.100us          1440  
+                                Activity Buffer Request         0.03%      12.835ms         0.04%      13.512ms       1.126ms       5.293ms         0.06%       8.233ms     686.077us            12  
+                                              aten::add         0.03%      12.618ms         0.22%      82.223ms      57.100us       4.589ms         0.06%       8.272ms       5.745us          1440  
+                                            aten::fill_         0.03%      12.247ms         0.91%     347.808ms     129.925us       3.467ms         0.04%       5.471ms       2.044us          2677  
+                                           aten::clamp_         0.02%       6.701ms         1.72%     655.583ms     910.532us       3.075ms         0.04%       5.450ms       7.570us           720  
+                                            aten::where         0.03%      12.959ms         2.51%     956.755ms     664.413us       2.768ms         0.03%      11.973ms       8.314us          1440  
+                                     triton_red_fused_1         0.00%       0.000us         0.00%       0.000us       0.000us       2.679ms         0.03%       2.679ms      33.069us            81  
+                                     triton_red_fused_1         0.00%     334.286us         0.00%     470.538us      31.369us       2.264ms         0.03%       2.264ms     150.931us            15  
+                                            aten::index         0.02%       7.815ms         0.04%      16.420ms      40.948us       2.098ms         0.03%       2.128ms       5.308us           401  
+void cutlass::Kernel2<cutlass_80_tensorop_bf16_s1681...         0.00%       0.000us         0.00%       0.000us       0.000us       2.018ms         0.02%       2.018ms     504.542us             4  
+                               cudaEventRecordWithFlags         0.00%       1.026ms         0.00%       1.026ms       1.784us       1.506ms         0.02%       1.506ms       2.620us           575  
+void at::native::index_elementwise_kernel<128, 4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       1.376ms         0.02%       1.376ms       5.732us           240  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us       1.346ms         0.02%       1.346ms      14.024us            96  
+                                       cuLaunchKernelEx         0.10%      36.439ms         0.35%     132.266ms      34.337us       1.195ms         0.01%     631.266ms     163.880us          3852  
+ampere_bf16_s16816gemm_bf16_64x64_sliced1x2_ldg8_f2f...         0.00%       0.000us         0.00%       0.000us       0.000us       1.174ms         0.01%       1.174ms      24.453us            48  
+         triton_red_fused__to_copy_embedding_rms_norm_0         0.00%       0.000us         0.00%       0.000us       0.000us       1.133ms         0.01%       1.133ms      13.983us            81  
+                               cudaStreamGetCaptureInfo         0.01%       4.955ms         0.01%       4.955ms       0.641us       1.030ms         0.01%       1.030ms       0.133us          7728  
+ampere_bf16_s16816gemm_bf16_64x64_sliced1x2_ldg8_f2f...         0.00%       0.000us         0.00%       0.000us       0.000us     922.812us         0.01%     922.812us     461.406us             2  
+         triton_red_fused__to_copy_embedding_rms_norm_0         0.00%     382.001us         0.00%     617.004us      41.134us     835.356us         0.01%     835.356us      55.690us            15  
+                                    _apply_write_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     662.718us         0.01%     662.718us       6.025us           110  
+                                  cudaStreamIsCapturing         0.00%     642.309us         0.00%     642.309us       0.599us     644.894us         0.01%     644.894us       0.602us          1072  
+                            _gather_block_tables_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     554.367us         0.01%     554.367us       6.930us            80  
+                         Memcpy HtoD (Pinned -> Device)         0.00%       0.000us         0.00%       0.000us       0.000us     509.844us         0.01%     509.844us       1.984us           257  
+void at::native::index_elementwise_kernel<128, 4, at...         0.00%       0.000us         0.00%       0.000us       0.000us     474.172us         0.01%     474.172us       5.927us            80  
+               _combine_sampled_and_draft_tokens_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     469.890us         0.01%     469.890us       5.874us            80  
+                   _get_num_sampled_and_rejected_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     467.772us         0.01%     467.772us       5.847us            80  
+                                    _post_update_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     463.776us         0.01%     463.776us       5.797us            80  
+void at::native::sbtopk::gatherTopK<float, unsigned ...         0.00%       0.000us         0.00%       0.000us       0.000us     360.189us         0.00%     360.189us       7.504us            48  
+                          _compute_slot_mappings_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     336.446us         0.00%     336.446us       4.206us            80  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us     332.931us         0.00%     332.931us       2.018us           165  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 38.177s
+Self CUDA time total: 8.328s
+
+(Worker_DP0_EP0 pid=2107021) INFO 10-28 00:10:40 [wrapper.py:98] Profiler stopped successfully.
+INFO:     127.0.0.1:45570 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45594 - "GET /metrics HTTP/1.1" 200 OK
+(ApiServer_3 pid=2105279) INFO 10-28 00:11:09 [api_router.py:50] Stopping profiler...
+(ApiServer_3 pid=2105279) INFO 10-28 00:11:09 [api_router.py:52] Profiler stopped.
+INFO:     127.0.0.1:36672 - "POST /stop_profile HTTP/1.1" 200 OK
+srun: forcing job termination
+srun: Job step aborted: Waiting up to 32 seconds for job step to finish.
+[2026-10-28T07:11:40.883] error: *** STEP 60421214.43 ON nid003332 CANCELLED AT 2026-10-28T07:11:40 DUE to SIGNAL Killed ***
+srun: error: nid003332: task 0: Killed
+srun: Terminating StepId=60421214.43

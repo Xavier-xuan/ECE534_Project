@@ -1,0 +1,5 @@
+srun: forcing job termination
+srun: Job step aborted: Waiting up to 32 seconds for job step to finish.
+[2026-10-28T07:14:52.592] error: *** STEP 60427285.0 ON nid002280 CANCELLED AT 2026-10-28T07:14:52 DUE to SIGNAL Killed ***
+srun: error: nid002280: task 0: Killed
+srun: Terminating StepId=60427285.0

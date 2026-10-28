@@ -1,0 +1,264 @@
+# MoE expert load imbalance：文献调研（面向 A100 上的 kernel 级优化）
+
+调研日期：2026-10-27。
+本项目设置：Qwen3-30B-A3B（128 experts, top-8, hidden 2048, moe_intermediate 768, 48 层, BF16），vLLM 0.32 / SGLang 0.5.22，DP-attention + EP，4–16×A100-40GB（Perlmutter：节点内 4 GPU NVLink3，节点间 Slingshot-11，NCCL + AWS OFI plugin）。A100 上没有 DeepEP / DeepGEMM / FA3 / wgmma / TMA，MoE 走 Triton `fused_moe` + NCCL allgather / reduce-scatter。
+
+说明：
+- 每条都通过 WebSearch/WebFetch 打开过 arXiv 摘要页、HTML 全文或 repo 核对。数字都是作者自己报告的，未复现。
+- 不均衡层次：**X** = 跨 GPU（rank 间的 straggler）；**G** = 单 GPU 内跨 expert（grouped GEMM 的 tile / padding / wave 问题）；**T** = 跨时间（step 间或 layer 间的波动）。
+- "集成难度"是我自己的判断，针对的是在本项目设置（A100、allgather/RS EP）里接入 vLLM/SGLang。
+- 标 **[推断]** 的是我的推断，不是论文结论。
+
+---
+
+## 1. 总表
+
+| # | 工作 | Venue/年 | 层次 | 核心机制（极简） | 报告收益（设置） | 硬件 / A100 可用? | 开源 | 集成难度 |
+|---|---|---|---|---|---|---|---|---|
+| **A. Placement / replication** |
+| 1 | [DeepSeek EPLB](https://github.com/deepseek-ai/EPLB)（vLLM `--enable-eplb`，SGLang `--enable-eplb`） | repo 2025 | X, T(慢) | 按历史负载复制 hot expert，再做 bin-packing；有 hierarchical 和 global 两种 policy | LMSYS：大规模下 prefill 1.49×、decode 2.54×（96×H100，DeepSeek-V3） | 纯 Python 算法，与硬件无关 | MIT | **已集成**；需确认 0.32 下能否和 allgather_RS 组合使用 |
+| 2 | 训练期经典：[FasterMoE](https://github.com/thu-pacman/FasterMoE)（shadow experts）/ [FlexMoE](https://arxiv.org/abs/2304.03946) / [SmartMoE](https://www.usenix.org/conference/atc23/presentation/zhai) / [Lazarus](https://arxiv.org/abs/2407.04656) | PPoPP'22 / SIGMOD'23 / ATC'23 / arXiv'24 | X, T | 训练时动态复制或迁移 expert，或在线切换并行策略 | FlexMoE 比 DeepSpeed 平均 1.70×；SmartMoE 比 FasterMoE 最高 1.88×；Lazarus 在故障场景最高 5.7× | 通用 CUDA [推断：无 Hopper 依赖] | 前三个开源 | 只作背景，不直接用于 serving |
+| 3 | [Lina](https://www.usenix.org/conference/atc23/presentation/li-jiamin) | ATC'23 | X | inference 时按 expert popularity 动态分配资源，平衡 all-to-all | p95 inference time 平均降 1.63×（A100 testbed） | A100 | 未见 | 中 |
+| 4 | [ExFlow](https://arxiv.org/abs/2401.08383) | IPDPS'24 | X | 利用 inter-layer expert affinity 做 ILP placement；token 留在 expert 所在 GPU，省一次 Alltoall | 吞吐最高 2.2×（4×A100/节点，HDR IB） | A100 | 称 "will be available" | 中高（要改 attention 位置语义） |
+| 5 | [MoETuner](https://arxiv.org/abs/2502.06643) | arXiv'25 | X | 两段 ILP：先在层内聚类平衡 token 负载，再按跨层通信做 GPU 分配 | E2E 9.3%（单节点）/ 17.5%（多节点），Mixtral，Megatron | H100/H200（与硬件无关） | 未见 | 中（离线生成 placement） |
+| 6 | [CRAFT](https://arxiv.org/abs/2603.28768) | MLSys'26 | X | 按单层的复制收益和显存预算精细决定 replica 数，避免 EPLB 过度复制 | 比 EPLB 平均 1.14×（最高 1.2×）；replica 数少约 7× | **A100-80GB**，**SGLang 0.4.8** | 未见 | 低中（替换 EPLB policy 即可） |
+| 7 | [Sem-MoE](https://arxiv.org/abs/2503.04398)（原名 Speculative MoE） | ICLR'26 | X | 离线按 co-activation 聚类 expert；在线把 request 路由到 hot expert 所在的 DP rank | 降低 a2a 通信量（具体数字见论文） | 已在 SGLang 实现 | 未见 | 中 |
+| 8 | [UltraEP](https://arxiv.org/abs/2606.04101) | arXiv'26 | X, T(每 micro-batch) | 按 post-gating 的真实负载，每个 micro-batch、每层做复制；用 persistent tile-streaming kernel 搬运 expert 权重 | 达到 force-balanced 理想值的 94.3%；比不均衡 1.49×；prefill 比 SGLang 1.56× | rack-scale（64 GPU/rack），**只做 prefill** | 未见 | 高（依赖 rack 级 scale-up 带宽） |
+| **B. Token-level 动态调度 / 重分配** |
+| 9 | [HarMoEny](https://arxiv.org/abs/2506.12417) | arXiv'25 | X, T | 每个 batch 把 token 重分配给空闲 GPU，空闲 GPU 从 host 内存异步 prefetch 对应 expert | 重度 skew 下吞吐 +37–70%，TTFT −34–41% | 8×V100（DGX-1） | [GitHub](https://github.com/sacs-epfl/HarMoEny) | 中高 |
+| 10 | [Capacity-Aware Inference](https://arxiv.org/abs/2503.05066) | ICLR'26 | X/G | 给每个 expert 设 capacity，超出部分 drop，或改投本地 expert（Expanded Drop） | Mixtral 1.85×；Qwen3-MoE 1.31×（精度 75.6→74.8）；8×H20 | 与硬件无关 | [GitHub](https://github.com/CASE-Lab-UMD/Capacity-Aware-MoE) | **低**（改 routing 即可，但是 lossy） |
+| 11 | [LLEP](https://arxiv.org/abs/2601.17111) | ICML'26 | X | max/mean 超过 λ（1.3）时，把溢出 token 连同 expert 权重（P2P）转给最空闲的 GPU | gpt-oss-120b E2E 1.9×，单层最高 5–6×（8×H200，纯 PyTorch） | 与硬件无关（NCCL a2a + P2P） | [GitHub](https://github.com/SalesforceAIResearch/LeastLoadedEP) | 中 |
+| 12 | [DeepSeek LPLB](https://github.com/deepseek-ai/LPLB)（+ [SGLang 集成](https://www.lmsys.org/blog/2026-06-26-waterfill-lplb)） | repo 2025 / blog 2026 | X, T(每 batch) | 在 EPLB 的 redundant replica 上，每个 batch 解一个 LP，切分 token 去向 | SGLang 中最高 +7.34%；没有 replica 时反而 −1% 左右（2×8 Hopper，DeepEP） | 依赖 DeepEP/NVSHMEM（实际只能 Hopper） | MIT；SGLang PR #24515 | A100 上不能直接用 |
+| 13 | [EasyBalance](https://arxiv.org/abs/2608.07964) | ICML'26 | X, T(跨层) | 多个 micro-batch 停在不同层，每步贪心挑一组跨层 workload 合并执行，用其他层的负载互相抵消 | GPU under-utilization 降 40%+；Qwen3-30B 从 0.37 降到 0.21（EP8） | **8×A800**，**Qwen3-30B-A3B** | [GitHub](https://github.com/yize-wu/EasyInfra) | 中高（要改 scheduler 和 micro-batch） |
+| **C. Kernel 级：不规则的 per-expert token 数** |
+| 14 | [MegaBlocks](https://arxiv.org/abs/2211.15841) | MLSys'23 | G | 把 MoE 表达成 block-sparse matmul，dropless | 训练比 Tutel 快最多 40% | A100 | [GitHub](https://github.com/databricks/megablocks)（已 archived） | 背景 |
+| 15 | [ScatterMoE](https://arxiv.org/abs/2403.08245) | arXiv'24 | G | Triton `scatter2scatter`：只 pad index 不 pad embedding，gather/scatter 与 grouped GEMM 融合 | 比 MegaBlocks 训练吞吐 +38%，推理显存约 54% | **A100**，Triton | [GitHub](https://github.com/shawntan/scattermoe) | 低中（与 vLLM fused_moe 思路相近） |
+| 16 | [DeepGEMM](https://github.com/deepseek-ai/DeepGEMM) | repo 2025–26 | G | grouped GEMM 三种 layout：contiguous（按 block M 对齐）/ masked（decode + CUDA graph）/ k-grouped；2026.04 加了 Mega MoE | — | **只支持 SM90/SM100** | MIT | A100 不可用，可借鉴 layout 设计 |
+| 17 | [Static Batching of Irregular Workloads](https://arxiv.org/abs/2501.16103) | arXiv'25 | G | 单 kernel：用 `TilePrefix` 前缀和在运行时把 block 映射到 (expert, tile)；每个 expert 可选不同 tiling；交错排布 busy 和 non-busy expert | H800 最高 91% peak（**worst case 59%**），H20 95% | H800/H20，用了 WGMMA | 未见 | 中（思路可移植到 SM80） |
+| 18 | [MoEShard](https://arxiv.org/abs/2503.08467) | EuroMLSys'25 | X→G | 每个 expert 做 TP 切分（W_in 按列，W_out 按行），每卡持有所有 expert 的分片；用 MegaBlocks block-sparse 一次算完 | TTFT 比 DeepSpeed 最高 6.4×（4×A100-80GB，Switch-Base encoder） | **A100** | [GitHub](https://github.com/sacs-epfl/moe-inference) | 中（等价于 MoE TP，见 Gap G1） |
+| 19 | [Triton persistent cache-aware grouped GEMM](https://pytorch.org/blog/accelerating-moes-with-a-triton-persistent-cache-aware-grouped-gemm-kernel/) | PyTorch blog 2025-08 | G | persistent grid（=#SM）+ grouped tile ordering 提升 L2 命中 + 在 device 端建 TMA descriptor | 比 baseline Triton 最高 1.50×（H100） | TMA 部分只能 Hopper；persistent 和 ordering 可移植 | torchtitan；vLLM PR #19443 | 中 |
+| 20 | [MonoMoE](https://arxiv.org/abs/2609.04244) | arXiv'26 | G | weight-major persistent megakernel：token 放在 MMA 的 N 维，CTA 按 expert-weight tile 划分，避免每个 expert 都要 pad token | 整个 routed-MoE 算子比 vLLM Triton grouped GEMM 最高 1.54×；TPOT −18.7%（H200，FP8） | H200 | 论文称已进 FlashInfer | 中（思路可移植） |
+| **D. EP 的通信–计算融合 / overlap** |
+| 21 | [Comet](https://arxiv.org/abs/2502.19811)（代码在 [Flux](https://github.com/bytedance/flux)） | MLSys'25 | X(间接) | 基于数据依赖的细粒度 overlap；thread block 分成通信和计算两类，按 profile 自适应分配 | 单层 1.96×，E2E 1.71×（8×H800；L20 PCIe 上 1.19–1.46×） | 论文称可移植到 Ampere；**Flux 能 build SM80**（AG+grouped GEMM、grouped GEMM+RS） | Flux Apache-2.0 | 中高 |
+| 22 | [FlashMoE](https://arxiv.org/abs/2506.04667)（原 FlashDMoE） | NeurIPS'25 | X, G | dispatch + expert GEMM + combine 放进一个 persistent kernel；NVSHMEM 单边写；用 scheduler warp 按 tile 就绪顺序派发任务 | 论文：8×H100 上延迟最高 6.4× 降低，吞吐 5.7×（**FlashMoE 用 FP32，baseline 用 FP16**）；README：A100 上 Qwen-30B 单层最高 5.1× | **SM70+**；README 写明在 **Slingshot-11 上用 libfabric** 测过多节点 | [GitHub](https://github.com/osayamenja/FlashMoE) | 高（研究原型，实验用了 capacity factor） |
+| 23 | [Triton-distributed](https://arxiv.org/abs/2504.19442) / [TileLink](https://arxiv.org/abs/2503.20313) | arXiv'25 / MLSys'25 | X | 在 Triton 里加 OpenSHMEM 风格的通信原语，写 tile 级 overlap kernel（AG+GEMM、GEMM+RS、EP a2a） | TileLink 1.17–20.76×（8×H800）；EP a2a 137µs，DeepEP 182µs（32×H800） | 路线图列了 SM80；主要在 H800/H20 上测 | [GitHub](https://github.com/ByteDance-Seed/Triton-distributed) | 中高（和 vLLM 的 Triton 技术栈一致） |
+| 24 | [DeepEP](https://github.com/deepseek-ai/DeepEP) / [pplx-kernels](https://github.com/perplexityai/pplx-kernels) | repo 2025–26 | X | NVSHMEM/IBGDA（DeepEP V2 改用 NCCL Gin）实现的 dispatch/combine | pplx EP8 NVLink dispatch 约 42µs（1 token/GPU） | **Hopper+ / sm_90a**；pplx 已 deprecated，迁到 pplx-garden | 是 | A100 不可用 |
+| 25 | [MegaScale-Infer](https://arxiv.org/abs/2504.02263) | arXiv'25 | X | attention 和 FFN 分离部署，ping-pong micro-batch 流水线；自研 M2N 通信库；按热度复制 hot expert | 每 GPU decode 吞吐最高 1.9×；M2N 比 NCCL 快 4.2× | Ampere（A800 类）+ H20/L40S | 未见 | 高（架构级改动） |
+| **E. vLLM/SGLang 部署中对不均衡的测量** |
+| 26 | [LMSYS: Large-scale EP on 96 H100](https://lmsys.org/blog/2025-05-05-large-scale-ep/) | blog 2025-05 | X | 定义 balancedness，测 EPLB 收益 | balancedness 与吞吐"强相关"；EP 越大不均衡越严重；EPLB prefill 1.49×、decode 2.54× | H100 | SGLang | — |
+| 27 | [ZeRO-Prefill](https://arxiv.org/abs/2605.02960)（含 skew 测量） | arXiv'26 | X | 用异步 weight AllGather 替代每层 activation a2a，从而绕开 straggler | **Qwen3-30B-A3B 在 A100+vLLM 上 expert max/min token 比 16.15×**（48 层汇总）；系统本身 1.34–1.37×（Qwen3-235B） | A100/H100/H200 | 未见 | — |
+
+---
+
+## 2. 分条笔记
+
+### A. Placement / replication
+
+**1. DeepSeek EPLB**：[repo](https://github.com/deepseek-ai/EPLB)；[vLLM EP 文档](https://docs.vllm.ai/en/latest/serving/expert_parallel_deployment.html)；[SGLang EP 文档](https://docs.sglang.io/advanced_features/expert_parallelism.html)
+- 层次：X；慢时间尺度的 T。
+- 机制：根据窗口内的历史 per-expert 负载，先复制 hot expert，再把 replica 装箱到 GPU。hierarchical policy 尽量把同组 expert 放在同节点；global policy 面向 decode 和大 EP。
+- vLLM：`--enable-eplb`，参数有 `window_size`（默认 1000 step）、`step_interval`（默认 3000）、`num_redundant_experts`、`log_balancedness`。vLLM 文档对 balancedness 的定义是 mean/max tokens per expert。vLLM 默认 all2all backend 是 `allgather_reducescatter`，DeepEP 相关 backend 需要 DeepEP/DeepGEMM。
+- SGLang：`--moe-a2a-backend none` 是默认值，用 All-Reduce/All-Gather 做 dispatch。`pplx` 需要 sm_90a。
+- 局限：只反映历史统计，抓不住 batch 内的随机波动（这正是 LPLB 要解决的）；replica 会占显存（见 CRAFT）。
+- 集成：已有。**待确认**：0.32 版本中 EPLB 在 A100 + allgather_RS 下是否可用，以及 A100-40GB 上 replica 挤占 KV cache 的代价。
+
+**2. 训练期经典（只作背景）**
+- [FasterMoE](https://github.com/thu-pacman/FasterMoE)（PPoPP'22）：dynamic shadowing，把 hot expert 的参数广播到所有 worker，由 performance predictor 决定 shadow 哪些 expert。已合入 FastMoE。
+- [FlexMoE](https://arxiv.org/abs/2304.03946)（SIGMOD'23）：训练中用启发式动态调整 expert 的复制和放置。比 DeepSpeed 平均 1.70×，比 FasterMoE 平均 1.30×。
+- [SmartMoE](https://www.usenix.org/conference/atc23/presentation/zhai)（ATC'23，[code](https://github.com/zms1999/SmartMoE)）：离线生成并行策略池，在线从池中选。比 FasterMoE 最高 1.88×，最多 64 GPU。
+- [Lazarus](https://arxiv.org/abs/2407.04656)（arXiv 2024，v2 2025；venue 未查到）：按热度分配 replica，同时兼顾容错恢复。故障频繁时最高 5.7×。
+- 共同点：都按 iteration 粒度调整，迁移权重的代价摊在训练 step 上。serving 的 decode step 只有 ms 级，这个前提不一定成立 **[推断]**。
+
+**3. Lina**：[ATC'23](https://www.usenix.org/conference/atc23/presentation/li-jiamin)，[arXiv](https://arxiv.org/abs/2210.17223)
+- 层次：X。inference 部分根据 expert popularity 动态分配资源，使各设备 all-to-all 的传输量和带宽占用均衡。
+- 收益：p95 inference time 平均降 1.63×。A100 testbed（搜索摘要显示最多 16 A100，100Gbps IB）。基于 DeepSpeed-MoE。
+- 集成：中。思路与 EPLB 类似，没有找到开源代码。
+
+**4. ExFlow**：[arXiv 2401.08383](https://arxiv.org/abs/2401.08383)（IPDPS'24）
+- 层次：X（主要省通信，不处理 token 负载不均。论文的 ILP 只约束每卡 expert 数相等）。
+- 机制：先 AllGather 所有 request context，任何 GPU 都能就地算 attention，所以 token 算完 expert 后不必送回原 GPU，每层少一次 Alltoall。再按 inter-layer affinity 放置 expert，使 token 尽量留在本地。
+- 收益：吞吐最高 2.2×，跨 GPU 路由延迟最多降 67%。硬件是 Wilkes3：**每节点 4×A100-80GB NVLink**，双轨 HDR200 IB。拓扑与 Perlmutter 很像。
+- 开源：论文写 "will be available"（[YJHMITWEB/ExFlow](https://github.com/YJHMITWEB/ExFlow)），没有确认已公开。
+
+**5. MoETuner**：[arXiv 2502.06643](https://arxiv.org/abs/2502.06643)
+- 层次：X。第一段 ILP 在层内把 expert 聚类以平衡 token 负载；第二段 ILP 按相邻层之间的通信代价把 cluster 分到 GPU。依据是 token 在相邻层的路由有依赖关系。
+- 收益：Mixtral-8x7B 在 Megatron-LM 上，E2E 9.3%（8×H100）/ 17.5%（16×H200）；tail token latency 降 36% / 27%。
+- 集成：中。离线算出 expert_map，可以作为 EPLB 的替代 policy。没有开源。
+
+**6. CRAFT**：[arXiv 2603.28768](https://arxiv.org/abs/2603.28768)（MLSys'26）
+- 层次：X。
+- 关键观测（论文报告）：EPLB 过度复制，超过约 16 个 replica 后 balancedness 几乎不再提升；某些层 hottest expert 的负载超过平均值 27×；EPLB replica 使 KV cache 缩小 19–75%，在 6 节点 Kimi-K2 上 goodput 反而**低于不复制**；集群越大，不均衡越严重。
+- 机制：在显存预算内，按单层的复制收益决定每层 replica 数。
+- 收益：比 EPLB 平均 1.14×（最高 1.2×），replica 数少约 7×。**硬件 p4de（8×A100-80GB/节点，EFA），框架 SGLang v0.4.8**，模型 DeepSeek-R1 / Kimi-K2。
+- 对本项目：A100-40GB 显存更紧，"replica 和 KV cache 抢显存"的问题会更明显 **[推断]**。
+
+**7. Sem-MoE（Speculative MoE → Semantic Parallelism）**：[arXiv 2503.04398](https://arxiv.org/abs/2503.04398)（ICLR'26）
+- 层次：X。离线按 co-activation 对 expert 聚类和放置；在 Attention-DP 配置下把 request 路由到它可能激活的 expert 所在的 rank（inter-request）；在 Attention-TP 配置下做 token reshuffle（intra-request）。
+- 已集成进 SGLang（论文自述），没找到公开 repo。
+- 注意：它的目标是降低 a2a 通信量。在 allgather/RS 这类 dispatch 下，token 本来就广播到所有 rank，这个收益是否还存在要打个问号 **[推断]**。
+
+**8. UltraEP**：[arXiv 2606.04101](https://arxiv.org/abs/2606.04101)
+- 层次：X，并且每个 micro-batch、每层都重新平衡（T）。
+- 机制：quota-driven planner 根据 post-gating 的真实负载出计划（solver 只占 1 个 SM，0.111 ms）；用 persistent tile-streaming kernel 把 expert 权重按 tile 推到 replica 所在 GPU；用 relay fan-out 分散热点流量。
+- 收益：达到 force-balanced 理想吞吐的 94.3%；rank 间不均衡从 1.30–4.01 降到 1.01–1.04；serving prefill 比 SGLang 1.56×。
+- 局限：依赖 rack-scale scale-up 带宽（64 GPU/rack）。论文明确说 4/8 GPU 节点上跨节点搬权重"prohibitively expensive"，并认为 decode 是 memory-bound，平衡的主要对象是 prefill。没有开源。
+
+### B. Token-level 动态调度 / 重分配
+
+**9. HarMoEny**：[arXiv 2506.12417](https://arxiv.org/abs/2506.12417)，[code](https://github.com/sacs-epfl/HarMoEny)
+- 层次：X、T。每个 batch 生成调度：发往过载 GPU 的 token 改发给空闲 GPU，空闲 GPU 从 **host 内存**异步拉取所需 expert，覆盖已算完的 expert。用阈值 q 限制搬运量，使拉取能与计算 overlap。
+- 收益：重度 skew 下吞吐 +37–70%，TTFT −34–41%；GPU 空闲时间最多降 84%。硬件 8×V100，模型 Switch128 / Qwen1.5-MoE；baseline 是 DeepSpeed、FastMoE、FasterMoE、ExFlow。
+- 论文结论：expert popularity 不均衡对 latency 的影响远大于 all-to-all 同步的影响。
+- 对本项目：A100 通过 PCIe 从 host 拉权重（Qwen3-30B 一个 expert 约 9.4MB）在 decode step 里很可能来不及，改为 NVLink peer 拉取更现实 **[推断]**。
+
+**10. Capacity-Aware Inference**：[arXiv 2503.05066](https://arxiv.org/abs/2503.05066)（ICLR'26），[code](https://github.com/CASE-Lab-UMD/Capacity-Aware-MoE)
+- 层次：X（device-level 变体）或 G（expert-level 变体）。
+- 机制：capacity C = γ·tk/n。Token Drop 丢弃超出 capacity 的 token；Expanded Drop 把本地低负载 expert 加入候选集合。
+- 收益：Mixtral 1.85×（γ=1.5）；Qwen3-MoE device-level γ=1.0 时 E2E 1.31×，精度 75.6→74.8。硬件 8×H20，Megatron-LM（DP8+EP8）。
+- 集成：低（只改 topk 之后的逻辑）。但这是 **lossy** 的方法，会改变模型输出，适合作为"上界或对照"，不适合当主方案。
+
+**11. LLEP**：[arXiv 2601.17111](https://arxiv.org/abs/2601.17111)（ICML'26），[code](https://github.com/SalesforceAIResearch/LeastLoadedEP)
+- 层次：X。
+- 机制：每次 forward 先统计全局负载。max/mean < λ=1.3 时退回标准 EP；否则用 Least-Loaded Assignment，把每卡负载限制在 α·平均值，溢出的 token 走 a2a，对应的 expert 权重走 P2P 发给最空闲的 GPU。
+- 收益：gpt-oss-120b E2E 1.9×，gpt-oss-20b 2.2×；单层在极端 skew 下 5–6×；峰值显存降 4–5×。硬件 8×H200，纯 PyTorch + NCCL。
+- 值得注意的细节（论文报告）：batch 小或不均衡程度低（15–20%）时，权重传输开销可能抵消收益；附录中逐 expert 的 cuBLAS 循环比带 TMA 的融合 Triton grouped GEMM 还快。
+- 对本项目：这是"搬 token + 搬权重"的 token-level 方案，与 allgather/RS 的 dispatch 结构不同；但"超过阈值才启用"的思路可以直接借用。
+
+**12. DeepSeek LPLB + SGLang 集成**：[repo](https://github.com/deepseek-ai/LPLB)，[LMSYS blog 2026-06](https://www.lmsys.org/blog/2026-06-26-waterfill-lplb)
+- 层次：X，每个 batch 调整（T）。
+- 机制：在 EPLB 生成的 redundant replica 之间连边，每个 batch 解一个 LP（cuSolverDx），决定 token 分给哪个 replica，使峰值 rank 负载最小。
+- README 自述的局限：**只平衡 token 数，不考虑 grouped GEMM 的非线性代价**；节点内 solver 约 100µs；极端不均衡时可能不如 EPLB；仍处于 early research 阶段。
+- SGLang 集成：PR #24515，需要 `--moe-a2a-backend deepep --enable-dp-attention --ep-dispatch-algorithm lp --ep-num-redundant-experts N`。在 2×8 Hopper 上提升 +0.84~+7.34%，red0（无 replica）时 −1% 左右。同一篇 blog 还介绍了 Waterfill（把 shared expert 当作可调度的 slot），提升 +1.5~4.9%。
+- 对本项目：依赖 DeepEP，在 A100 上无法直接使用。
+
+**13. EasyBalance**：[arXiv 2608.07964](https://arxiv.org/abs/2608.07964)（ICML'26），[code](https://github.com/yize-wu/EasyInfra)
+- 层次：X、T（跨层）。
+- 机制：batch 切成 4 个 micro-batch，它们可以处在不同 MoE 层。每个 MoE step 贪心选至少 m 个（例如 4 选 3）一起执行，其余推迟。不同层的负载互相抵消，不需要复制或迁移 expert。
+- 收益：GPU under-utilization 降 40%+；Qwen3-30B 在 2wikimqa、EP8 下从 0.37 降到 0.21；可以叠加在 EPLB 之上。**硬件 8×A800-SXM4 NVLink；模型包括 Qwen3-30B-A3B**。
+- 局限（论文自述）：EP 越大收益越小；依赖 micro-batching。
+- 价值：**这是与本项目模型和硬件最接近的测量数据**：EP8 下 Qwen3-30B 的 GPU under-utilization 约 0.37。
+
+### C. Kernel 级：不规则的 per-expert token 数
+
+**0. 基线：vLLM Triton `fused_moe`**（[源码](https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/layers/fused_moe/fused_moe.py)，读的是 main 分支，0.32 需自行核对）
+- `moe_align_block_size` 先把每个 expert 的 token 数 pad 到 `BLOCK_SIZE_M` 的倍数，生成 `sorted_token_ids`、per-block 的 `expert_ids` 和 `num_tokens_post_padded`。
+- grid = `cdiv(EM, BLOCK_M) * cdiv(N, BLOCK_N)`，EM 是一个**上界**；kernel 内检查 `pid_m*BLOCK_M >= num_tokens_post_padded` 后直接 return。
+- EP 下非本地 expert 的 `expert_id == -1`：该 block 写零后 return。
+- config（BLOCK_M/N/K、warps、stages）由 `get_config(M)` 决定，M 是**输入 token 总数**，按最接近的 M 查调优 JSON，**与 per-expert 分布无关**。
+- **非 persistent，没有 split-K（SPLIT_K=1）或 stream-K**；`GROUP_SIZE_M` 只改变 tile 顺序以利用 L2。
+- 含义 **[推断]**：单 GPU 内跨 expert 的不均衡大部分已被 tile 分解吸收，剩下的损失来自三处：(a) 冷 expert 的 padding 浪费；(b) 按总 M 选的 config 对 skewed 分布不一定最优；(c) 最后一个 wave 的 tail。真正的瓶颈是 X 层：拿到 hot expert 的 rank 有更多 tile，而 reduce-scatter 要等它算完。
+
+**14. MegaBlocks**：[arXiv 2211.15841](https://arxiv.org/abs/2211.15841)（MLSys'23），[code](https://github.com/databricks/megablocks)（已 archived）
+- 层次：G。把 MoE 表达为 block-sparse matmul，dropless，不再在"drop token"和"padding"之间二选一。训练比 Tutel 快最多 40%。硬件 A100。MoEShard 内部用的就是它。
+
+**15. ScatterMoE**：[arXiv 2403.08245](https://arxiv.org/abs/2403.08245)，[code](https://github.com/shawntan/scattermoe)
+- 层次：G。Triton `scatter2scatter` 把 gather、grouped GEMM、scatter 融合；**只 pad index，不在 HBM 中 materialize padding**。
+- 收益：1.5B 模型训练吞吐比 MegaBlocks +38.1%；推理显存是 MegaBlocks 的 53.6%。单张 A100。
+- 与 vLLM `fused_moe` 结构相近（都是 sorted index + 按 tile gather），可作为对照实现。
+
+**16. DeepGEMM**：[repo](https://github.com/deepseek-ai/DeepGEMM)
+- 层次：G。contiguous layout 要求每个 expert 段按 GEMM 的 M block 对齐，用于 prefill；masked layout 由 mask 告诉 kernel 每个 expert 的有效行数，适配 CUDA graph 和 decode，可以直接接 DeepEP LL 的输出；k-grouped 用于 backward。2026.04 增加 Mega MoE：dispatch、两个 linear、SwiGLU、combine 融合成一个 mega-kernel，NVLink 通信与 tensor core overlap。
+- **只支持 SM90/SM100**。对本项目只借鉴 layout 和 API 设计。
+
+**17. Static Batching of Irregular Workloads on GPUs**：[arXiv 2501.16103](https://arxiv.org/abs/2501.16103)
+- 层次：G。单 kernel 内用压缩的 `TilePrefix`（每个 task 的 tile 数前缀和）加 warp vote/popcount，把 thread block 映射到 (expert, tile)；只覆盖非空 expert；每个 expert 可选不同 tiling；token 通过 index 数组直接 gather。
+- 调度：把 compute-bound（busy）和 memory-bound（non-busy）expert 交错放在同一个 wave，half-interval ordering 效果最好；最优排序留作 future work。
+- 数字（64 experts, top-8）：H800 balanced 84.8% peak，best 90.7%，**worst 59.4%**；H20 在 90–95% 之间。说明在算力强的卡上，分布形状会显著影响 kernel 效率。
+- 硬件 H800/H20，用了 WGMMA，没有用 TMA。没有开源，没有与 vLLM 对比。
+- 对本项目：TilePrefix 和 busy/non-busy 交错**不依赖 Hopper**，可移植到 SM80 的 Triton kernel **[推断]**。
+
+**18. MoEShard**：[arXiv 2503.08467](https://arxiv.org/abs/2503.08467)（EuroMLSys'25），[code](https://github.com/sacs-epfl/moe-inference)
+- 层次：把 X 转成 G。每个 expert 的 W_in 按列切、W_out 按行切，每张卡持有所有 expert 的一个分片，partial output 求和。同一 expert 来自各卡的 token 拼接后一起算，再用 MegaBlocks block-sparse 一次算完所有分片。
+- 收益：TTFT 比 DeepSpeed 最高 6.4×，单层 4.25×（4×A100-80GB NVLink，Switch-Base encoder）。
+- 对本项目：本质上是 MoE 的 TP（vLLM/SGLang 已有 TP MoE）。有意思的变体是只切 hot expert，见 Gap G1。
+
+**19. Triton persistent cache-aware grouped GEMM（PyTorch blog）**：[link](https://pytorch.org/blog/accelerating-moes-with-a-triton-persistent-cache-aware-grouped-gemm-kernel/)
+- 层次：G。三个优化：grid = #SM 的 persistent 循环（减轻 wave quantization）；grouped launch ordering（L2 命中率 +60%，1.33×）；device 端动态创建 TMA descriptor。比 baseline Triton 最高 1.50×（H100）；DeepSeek-V3 16B 训练 1.42–2.62×。
+- 博客自述：EP 下 per-GPU token 数是动态的，Triton 可能因此重编译，这个场景留作 future work。另提到 vLLM PR #19443 正在进行。
+- 对本项目：TMA 部分在 A100 上不可用；persistent 和 ordering 可以移植。
+
+**20. MonoMoE**：[arXiv 2609.04244](https://arxiv.org/abs/2609.04244)
+- 层次：G（decode）。weight-major persistent megakernel：把整个 decode step 的 token tile 放在 MMA 的 N 维，CTA 按 expert-weight tile 划分，避免 token-major grouped GEMM 在 token 很少时的 padding 和多次 launch。routing、top-k、quant、两个 projection、act、reduce 全部融合，用 warp specialization 加 readiness flag 做 overlap。
+- 收益：比 vLLM Triton grouped GEMM 最高 1.54×；TPOT −18.7%（H200，block-wise FP8）。论文称已开源进 FlashInfer，并已集成到 vLLM。
+- 对本项目：BF16 加 A100 `mma.sync` 也可以用 "token 放 N 维" 的思路（N 最小可以到 8），用来解决 decode 时冷 expert 的 padding 问题 **[推断]**。
+
+### D. EP 的通信–计算融合 / overlap
+
+**21. Comet**：[arXiv 2502.19811](https://arxiv.org/abs/2502.19811)（MLSys'25），代码入口是 [bytedance/flux](https://github.com/bytedance/flux)
+- 机制：基于数据依赖分析和任务重排做细粒度 overlap。thread block 分成通信和计算两类，按 profile 结果在运行时选最佳划分（adaptive workload assignment）。基于 CUTLASS + NVSHMEM。
+- 收益：单层 1.96×，E2E 平均 1.71×；平均隐藏 86.5% 的通信。8×H800；在 L20（PCIe）上 1.19–1.46×。已在万卡级生产环境部署（Megatron）。论文测了 token 分布不均的情况，Comet 仍然最快，但延迟随不均衡上升。
+- 硬件：论文说"易移植到 Ampere/Volta"，但没有实测。**Flux 本身支持 `--arch 80`**，提供 AG+grouped GEMM（MoE layer0）和 grouped GEMM+RS（MoE layer1）。这正好对应本项目的 allgather/RS EP 结构。
+- 集成：中高。需要 NVSHMEM（Slingshot 上要走 libfabric transport，**未验证**）。
+
+**22. FlashMoE（原 FlashDMoE）**：[arXiv 2506.04667](https://arxiv.org/abs/2506.04667)（NeurIPS'25），[code](https://github.com/osayamenja/FlashMoE)
+- 机制：一个 persistent kernel，N−1 个 block 做 processor（GEMM0/GEMM1/combine），最后一个 block 里 3 个 warp 做 subscriber（把远端 tile 包解码成任务），1 个 warp 做 scheduler（work-conserving ready queue）。NVSHMEM 单边写 + signal；temporal buffering 免同步；tile 128×64。router 是单独的 kernel。
+- 收益：8×H100 单层，SM 利用率 93% vs DeepEP+Megatron 13.6%；延迟最高 6.4× 降低，吞吐 5.7×。注意 **FlashMoE 用 FP32 而 baseline 用 FP16**；实验用 top-2、capacity factor 1.0；**论文没有专门的 skew 实验**；只测单层 forward。
+- 与本项目的关联：README 写明 **SM70+**，并有 "**Multi-node (libfabric on Slingshot 11)**"（`NVSHMEM_LIBFABRIC_PROVIDER=cxi`）章节；README 图中 A100 单节点 Qwen-30B 最高 5.1×，多节点 A100 Llama4-Scout 最高 3×（文件名含 A100）。论文动机部分 Table 2 在 8×4 A100 上测了 a2a straggler delay（median 1.09×，p95 1.32×，训练负载）。
+- 集成：高。目前是研究原型，没有 FP8，没有接入 vLLM/SGLang，而且 capacity 语义与 dropless serving 不同。可以作为 A100 + Slingshot 上 device-initiated EP 的参考实现。
+
+**23. Triton-distributed / TileLink**：[arXiv 2504.19442](https://arxiv.org/abs/2504.19442)，[TileLink arXiv 2503.20313](https://arxiv.org/abs/2503.20313)（MLSys'25），[code](https://github.com/ByteDance-Seed/Triton-distributed)
+- 机制：在 Triton 中加入 OpenSHMEM 风格的通信原语（lowering 到 NVSHMEM/ROCSHMEM），可以写 AG+GEMM、GEMM+RS、EP a2a 等 overlap kernel。TileLink 提供 tile-centric 的 shape/rank/channel mapping，支持静态或动态 mapping。
+- 收益：TileLink 比非 overlap 版本 1.17–20.76×，与 FLUX 相当（8×H800）；EP a2a 137µs，DeepEP 182µs（32×H800，FP8）。
+- 硬件：路线图列出 SM80/SM89/SM90a 和 AMD CDNA3，主要在 H800/H20/L20 上测试；**是否在 A100 上测过没有写明**。
+- 集成：中高。和 vLLM 一样基于 Triton，最适合在 A100 上快速写 "AG + fused_moe + RS" 的原型 **[推断]**。
+
+**24. DeepEP / pplx-kernels**：[DeepEP](https://github.com/deepseek-ai/DeepEP)，[pplx-kernels](https://github.com/perplexityai/pplx-kernels)
+- DeepEP：要求 Hopper 或更新。V2 统一了 `EPBuffer` API，通信改用 NCCL Gin 后端（V2.5 移除了 NVSHMEM）；新增了"动态 redundant expert 的 load-balancing primitive"；社区 fork uccl-ep 支持 EFA 等 NIC。
+- pplx-kernels：用 `sm_90a` 编译，基于 NVSHMEM（支持 IBGDA/IBRC/EFA）；已标记 deprecated，迁到 pplx-garden。
+- 对本项目：**A100 上都不可用**。只作为 API 和 buffer 设计的参考。
+
+**25. MegaScale-Infer**：[arXiv 2504.02263](https://arxiv.org/abs/2504.02263)
+- attention（DP）和 FFN/expert（EP）部署在不同 GPU 上，ping-pong micro-batch 流水线。自研 M2N 通信库（GPUDirect + GDRCopy，CPU 端 RDMA write），比 NCCL 快 4.2×。按热度复制 hot expert，用贪心放置最小化节点最大计算量。论文 §8 报告生产环境 per-expert 负载显著不均。
+- 收益：每 GPU decode 吞吐最高 1.9×；异构集群每美元吞吐 1.7×。硬件为 8×8 Ampere 80GB（A800 类）以及 H20/L40S。没有开源。
+- 集成：高（属于架构级改动）。
+
+### E. 对不均衡的测量
+
+**26. LMSYS: Large-scale EP（SGLang）**：[blog 2025-05-05](https://lmsys.org/blog/2025-05-05-large-scale-ep/)
+- 96×H100。balancedness = mean/max（以 token 数作为计算时间的代理）。原文："strong correlation between balancedness and throughput"；"As the number of GPUs (EP size) increases, the imbalance issue gets more severe"。
+- EPLB 带来 prefill 1.49×、decode 2.54×。默认分布下 prefill 50,302 tok/s/node，模拟完美 EPLB 为 59,337。不均衡时通信 kernel 时间变长、方差变大，在计算流上留下 bubble。prefill 和 decode 的分布不同，需要分别 placement。
+- 局限：只有 Hopper + DeepEP 的数据。
+
+**27. ZeRO-Prefill（skew 测量部分）**：[arXiv 2605.02960](https://arxiv.org/abs/2605.02960)
+- **Qwen3-30B-A3B 在 A100 + vLLM 上（BF16，64K input tokens）：expert max/min token 比 16.15×（48 层汇总），单层（如 layer 13）更极端**。论文认为每层的 barrier 把 routing skew 放大成 straggler。
+- 没有量化不均衡造成的吞吐损失（作者的系统整体比最强 baseline 快 1.34–1.37×，但无法拆出不均衡那一部分）。baseline 是 vLLM 原生支持的 5 种并行组合（DP+EP 等）。
+- 其他测量数据见 #6 CRAFT（A100 + SGLang，hottest expert > 27× 平均）和 #13 EasyBalance（A800，Qwen3-30B，EP8 under-utilization 0.37）。
+
+### 只看到、未详细核对的相关工作（不计入主表）
+- [SonicMoE](https://arxiv.org/abs/2512.14080)（ICLR'26）：tile-aware token rounding，把每个 expert 的 token 数取整到 tile 倍数（会改变 routing），面向 Hopper 训练。
+- [TritonMoE: Cross-Platform Fused MoE Dispatch in Triton](https://arxiv.org/abs/2605.23911)（单作者预印本）：在 A100 和 MI300X 上测试，达到 MegaBlocks 的 89–131%；作者指出"64+ experts + 极端 skew"是弱项。
+- [AMoE / Asynchronous EP](https://arxiv.org/abs/2505.08944)：per-layer μ-queue 去掉层间 barrier，最高 2.7×；硬件和模型没有写明。
+- [ExpertPlex](https://arxiv.org/abs/2607.18002)：adaptive persistent kernel，以 tile 粒度调度动态 expert 计算（PD 共享 expert），goodput 最高 2.01×。
+- [GRACE-MoE](https://arxiv.org/abs/2509.25041)、[FinDEP](https://arxiv.org/abs/2512.21487)、[ELDR](https://arxiv.org/abs/2607.00466)（vLLM，按 expert signature 路由 decode request，TPOT −5.9~13.9%）。
+
+---
+
+## 3. Gaps / opportunities：A100 上的 kernel 级工作
+
+先列几个本项目设置下的事实和估算：
+- **[推断/计算]** Qwen3-30B-A3B 单个 expert 的 BF16 权重 = 3×2048×768×2B ≈ 9.4 MB；全部 expert 128×48×9.4MB ≈ 58 GB；EP4 时每卡约 14.5 GB，EP16 时约 3.6 GB。每加一个 redundant slot（每层一个），每卡多占约 450 MB，这部分直接从 A100-40GB 的 KV cache 里扣。
+- **[推断]** 在 vLLM `allgather_reducescatter`（默认 backend）或 SGLang `--moe-a2a-backend none` 下，**token 在 dispatch 后已经复制到 EP 组内所有 rank**，每个 rank 只算本地 expert，非本地 block 写零，最后由 reduce-scatter 求和。所以在这个设置里，"把 token 发给别的 GPU"不需要额外通信，**只有权重的位置是约束**。B 类方法（HarMoEny、LLEP、LPLB）的主要开销（搬 token）在这里被免掉了。
+
+**G1. 只对 hot expert 按中间维切分，切分后的部分和由现有的 reduce-scatter 求和**
+- 依据 [论文报告]：MoEShard 证明按列/行切 expert 后对 partial output 求和是正确的，并在 4×A100 上显著改善了 skew 下的延迟，但它切的是所有 expert。CRAFT 指出完整复制 expert 浪费显存，甚至会降低 goodput。UltraEP 指出在 4/8 GPU 节点上跨节点搬权重代价过高。
+- 想法 **[推断]**：对 EPLB 统计出的 top-k hot expert，把 intermediate 维（768）切成 s 份，放在**同一节点**的 s 个 GPU 上（每份只占 1/s 的显存）。各 rank 算 `down(act(gate_up_slice))` 得到 partial sum。因为 dispatch 已经是 allgather、combine 已经是 reduce-scatter（求和），**不需要任何新的通信**。kernel 层面需要把 `expert_map` 扩展成 (expert, n_offset, n_len)，`fused_moe` 的两个 GEMM 支持 per-expert 的 N 切片。还可以按每个 step 实际的 token 数动态决定 hot expert 是否走切分路径（借用 LLEP 的 λ 阈值思路）。
+- 风险：切分后单个 tile 的 N 变小，SM 利用率可能下降；需要测 768/s 的 tile 效率。
+
+**G2. 为 SM80 的 Triton `fused_moe` 加入感知不均衡的 persistent tile 调度**
+- 依据 [论文报告/源码]：vLLM `fused_moe` 不是 persistent kernel，grid 取上界，config 只按总 M 查表，SPLIT_K=1。Static Batching 在 H800 上 worst-case 分布只有 59% peak，best case 91%，并且 busy/non-busy 交错有效。PyTorch blog 中 persistent + grouped ordering 带来 1.33–1.5×（H100，包含 TMA 的贡献）。MonoMoE 的 weight-major 做法在 decode 上比 vLLM Triton 快 1.54×（H200）。
+- 想法 **[推断]**：在 SM80 上，(a) 在 GPU 上根据 `topk_ids` 直接生成只覆盖本地非空 expert 的 TilePrefix，避免对 -1 block 发 launch 和写零；(b) 每个 expert 选不同的 BLOCK_M（例如冷 expert 用 16、热 expert 用 64/128），decode 时冷 expert 改用 "token 放 N 维" 的 swap-AB 形式；(c) persistent grid 加 atomic work queue，按 Static Batching 的方式交错大小 tile，减小 tail。这些都不需要 TMA/wgmma。
+- 先测量：在本项目的真实 routing trace 上，比较 per-rank `fused_moe` 时间与"同样 token 总数但均匀分布"时的差距，判断 G 层还有多少空间（可能不大，见 §2-C-0 的推断）。
+
+**G3. 用 device-initiated 的 AG/RS 与 grouped GEMM 融合，去掉 barrier 对 straggler 的放大**
+- 依据 [论文报告]：ZeRO-Prefill 和 AMoE 都认为每层同步的 barrier 把 routing skew 放大成 straggler。Flux 可以在 SM80 上 build AG+grouped GEMM 和 grouped GEMM+RS。FlashMoE 支持 SM70+，并在 Slingshot-11 上通过 NVSHMEM libfabric 跑过多节点。NCCL 2.28+ 的 device API 中，LSA（节点内 load/store P2P）要求设备之间能 CUDA P2P；GIN 的文档只列出 NVIDIA CX4+ NIC，**Slingshot（HPE Cassini）上能否用 GIN 文档没有说明**（[NCCL device API](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/deviceapi.html)）。
+- 想法 **[推断]**：节点内用 NCCL LSA 或 NVSHMEM 做 tile 粒度的 push-RS：轻载 rank 一算完 tile 就推送 partial result，重载 rank 的尾部与其他 rank 的 combine 重叠；节点间仍走 host NCCL（OFI）。与 G1 组合时，hot expert 的切片也可以按 tile 推送。用 Triton-distributed 写原型最快（同属 Triton 技术栈）。
+- 风险：FlashMoE 与 Comet 都没有在 skew 场景下给出与 dropless serving 语义一致的系统性评测，这本身就是一个可做的评测点。
+
+**G4. 用 tile 数或权重字节数作为平衡目标，配一个能放进 decode step 的 GPU 端 solver**
+- 依据 [论文报告]：LPLB 自述只平衡 token 数，不考虑 GEMM 的非线性代价，节点内 solver 约 100µs。UltraEP 的 solver 0.111 ms，并认为 decode 是 memory-bound。EPLB、CRAFT 都以 token 数作为负载度量。
+- 想法 **[推断]**：A100 上 decode 时，每个 rank 的 MoE 时间近似为 "被激活的本地 expert 数 × 9.4MB / HBM 带宽" 加上 padding 后的 tile 数，与 token 总数不是线性关系。可以 (a) 离线 profile 出 `t(n_tokens)` 的分段代价模型，替代 EPLB/CRAFT 的 token-count 目标；(b) 每层每步的决策（例如 G1 中 hot expert 走切分路径还是本地路径）用 O(E) 的贪心放在 router kernel 的 epilogue 里完成（目标 <10µs），而不是用 LP。
+- 需要先验证：Qwen3-30B 在 4–16 卡、DP-attention 下，decode 每个 rank 的 per-expert token 数分布，以及 `fused_moe` 时间与"激活 expert 数"的相关性。
+
+**G5.（测量本身就是空白）在 A100 + DP-attention + allgather EP 上量化 Qwen3-30B 的不均衡损失**
+- 依据 [论文报告]：已有测量要么只给 token skew（ZeRO-Prefill：16.15×，没有吞吐损失），要么是 A800 EP8 的 under-utilization（EasyBalance：0.37），要么来自 Hopper + DeepEP（LMSYS），或是 DeepSeek/Kimi 规模的模型（CRAFT）。
+- 想法 **[推断]**：没有找到同时满足 "A100 + vLLM/SGLang + Qwen3-30B-A3B + EP4–16 + allgather/RS" 的公开测量。建议做三组对比：真实 routing、force-balanced routing（UltraEP 用作理想上界的做法）、EPLB。把每层时间拆成 max-rank compute − mean-rank compute、collective 等待、kernel 内 padding 三部分。这样可以直接看出 G1–G4 各自的上限，也可以作为论文的 motivation 一节。

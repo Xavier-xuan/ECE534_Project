@@ -1,0 +1,35 @@
+=== 03:35:03 strategy=balanced mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e/vllm/ngpu16/balanced
+=== 03:55:04 strategy=balanced mode=stats
+{"results":["True"]}
+{"results":["True"]}
+{"results":["2592"]}
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e/vllm/ngpu16/balanced
+=== 04:02:36 strategy=natural mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e/vllm/ngpu16/natural
+=== 04:19:43 strategy=natural mode=stats
+{"results":["True"]}
+{"results":["True"]}
+{"results":["2592"]}
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e/vllm/ngpu16/natural
+=== 04:27:11 strategy=zipf_0.5 mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e/vllm/ngpu16/zipf_0.5
+=== 04:44:49 strategy=zipf_0.5 mode=stats
+{"results":["True"]}
+{"results":["True"]}
+{"results":["2592"]}
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e/vllm/ngpu16/zipf_0.5
+=== 04:52:53 strategy=zipf_1.0 mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e/vllm/ngpu16/zipf_1.0
+=== 05:10:55 strategy=zipf_1.0 mode=stats
+{"results":["True"]}
+{"results":["True"]}
+{"results":["2688"]}
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e/vllm/ngpu16/zipf_1.0
+=== 05:19:03 strategy=zipf_1.5 mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e/vllm/ngpu16/zipf_1.5
+=== 05:38:11 strategy=zipf_1.5 mode=stats
+{"results":["True"]}
+{"results":["True"]}
+{"results":["2864"]}
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/e2e/vllm/ngpu16/zipf_1.5
