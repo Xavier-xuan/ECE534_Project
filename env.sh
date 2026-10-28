@@ -23,5 +23,8 @@ export SGLANG_BUILD_RUST_EXTS=none
 export VLLM_TUNED_CONFIG_FOLDER=${VLLM_TUNED_CONFIG_FOLDER:-$PROJ/configs/fused_moe}
 # NCCL with the AWS OFI (libfabric) plugin for Slingshot
 module load nccl/2.29.2-cu13 >/dev/null 2>&1
+# Multi-node CUDA-graph capture fails with NCCL buffer registration ("unhandled
+# cuda error"); off everywhere so 4-GPU runs match (no difference measured).
+export NCCL_GRAPH_REGISTER=0
 deactivate >/dev/null 2>&1 || true
 if [ -n "$1" ]; then source $PROJ/envs/$1/bin/activate; fi

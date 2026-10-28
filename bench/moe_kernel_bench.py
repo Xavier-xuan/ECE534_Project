@@ -74,6 +74,7 @@ def make_runner(path: str, n_local: int):
         experts.apply(out, x, w1, w2, tw, ids, MoEActivation.SILU, GLOBAL_E,
                       emap, None, None, ws13, ws2, None, False)
 
+    run.output = lambda m: buffers[m][2]  # last result for M tokens
     return run
 
 

@@ -7,6 +7,9 @@ requires-python = ">=3.11"
 [project.entry-points."vllm.general_plugins"]
 routing_control = "routing_control.vllm_plugin:register"
 
+[project.entry-points."sglang.srt.plugins"]
+routing_control = "routing_control.sglang_plugin:register"
+
 [build-system]
 requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"

@@ -31,11 +31,12 @@ NCCL settings) is fixed by the files above.
 
 ## Reproduce
 ```
-# batch: one GPU count per job (multi-node needs NCCL_GRAPH_REGISTER=0)
-sbatch -N 4 --export=ALL,NCCL_GRAPH_REGISTER=0 slurm/e2e_sweep.sbatch
+# batch: one GPU count per job; FRAMEWORK=sglang for the SGLang baseline
+sbatch -N 4 slurm/e2e_sweep.sbatch
+sbatch -N 4 --export=ALL,FRAMEWORK=sglang,MODES=time slurm/e2e_sweep.sbatch
 # or inside an interactive allocation
 salloc --no-shell -N 2 -C "gpu&hbm40g" -q interactive -t 4:00:00 -A m4431_g --gpus-per-node=4
-NCCL_GRAPH_REGISTER=0 slurm/in_alloc.sh <jobid> slurm/e2e_sweep.sbatch
+slurm/in_alloc.sh <jobid> slurm/e2e_sweep.sbatch
 
 python bench/summarize.py --root results/e2e/vllm --root results/e2e_graphreg0/vllm
 python bench/analyze_load.py results/e2e/vllm/ngpu16/natural/expert_counts_rank0.npz \

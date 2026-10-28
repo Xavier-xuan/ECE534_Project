@@ -1,0 +1,364 @@
+From 4048d15b31f63d773a6c0f8b4fea086a66855af5 Mon Sep 17 00:00:00 2001
+From: xuanyu <xl1029@cs.rutgers.edu>
+Date: Wed, 28 Oct 2026 09:32:25 -0700
+Subject: [PATCH] fused_moe: EP glue kernels touch only local rows (P1)
+
+MOE_EP_LOCAL_ACTIVATION=1: SiLU-and-mul over the rows listed in
+sorted_token_ids instead of all gathered M * top_k rows.
+MOE_EP_LOCAL_ALIGN=1: multi-block Triton moe_align_block_size for
+expert_map + ignore_invalid_experts (single-block CUDA counting is
+~0.5 ms/layer at EP16 prefill).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../layers/fused_moe/ep_local_activation.py   | 103 ++++++++++++++
+ .../layers/fused_moe/ep_local_align.py        | 129 ++++++++++++++++++
+ .../layers/fused_moe/experts/triton_moe.py    |  71 +++++++---
+ 3 files changed, 287 insertions(+), 16 deletions(-)
+ create mode 100644 vllm/model_executor/layers/fused_moe/ep_local_activation.py
+ create mode 100644 vllm/model_executor/layers/fused_moe/ep_local_align.py
+
+diff --git a/vllm/model_executor/layers/fused_moe/ep_local_activation.py b/vllm/model_executor/layers/fused_moe/ep_local_activation.py
+new file mode 100644
+index 0000000000..daa86e3ffc
+--- /dev/null
++++ b/vllm/model_executor/layers/fused_moe/ep_local_activation.py
+@@ -0,0 +1,103 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""SiLU-and-mul over only the rows this EP rank computed.
++
++With all-gather dispatch every rank holds all M gathered tokens, and the first
++expert GEMM writes only the (token, slot) rows routed to local experts (the
++others are dropped at alignment). The dense `silu_and_mul` still reads and
++writes all M * top_k rows, so under EP size P about (P - 1) / P of its memory
++traffic is wasted. This kernel walks `sorted_token_ids` instead and touches
++only the rows the GEMMs use. Enabled with MOE_EP_LOCAL_ACTIVATION=1.
++"""
++
++import functools
++import os
++
++import torch
++
++from vllm.triton_utils import tl, triton
++
++EP_LOCAL_ACTIVATION = os.environ.get("MOE_EP_LOCAL_ACTIVATION", "0") == "1"
++
++
++@triton.jit
++def _silu_and_mul_local_rows_kernel(
++    input_ptr,
++    output_ptr,
++    sorted_token_ids_ptr,
++    num_tokens_post_padded_ptr,
++    num_valid_rows,
++    stride_input_row,
++    stride_output_row,
++    N: tl.constexpr,
++    BLOCK_ROWS: tl.constexpr,
++    BLOCK_N: tl.constexpr,
++):
++    # Persistent grid: the slot count lives on the device (CUDA-graph safe),
++    # so each program strides over row blocks up to it. Alignment padding
++    # slots hold num_valid_rows and are masked out.
++    num_slots = tl.load(num_tokens_post_padded_ptr)
++    num_blocks = tl.cdiv(num_slots, BLOCK_ROWS)
++    for block in tl.range(tl.program_id(0), num_blocks, tl.num_programs(0)):
++        offs_slot = block * BLOCK_ROWS + tl.arange(0, BLOCK_ROWS)
++        rows = tl.load(
++            sorted_token_ids_ptr + offs_slot,
++            mask=offs_slot < num_slots,
++            other=num_valid_rows,
++        )
++        row_mask = rows < num_valid_rows
++        rows = rows.to(tl.int64)
++        in_rows = input_ptr + rows[:, None] * stride_input_row
++        out_rows = output_ptr + rows[:, None] * stride_output_row
++        for n0 in tl.static_range(0, N, BLOCK_N):
++            offs_n = n0 + tl.arange(0, BLOCK_N)
++            mask = row_mask[:, None] & (offs_n < N)[None, :]
++            gate = tl.load(in_rows + offs_n[None, :], mask=mask, other=0.0)
++            up = tl.load(in_rows + N + offs_n[None, :], mask=mask, other=0.0)
++            # Same rounding as vLLM's act_and_mul: silu in fp32 rounded to the
++            # input dtype, then the product in fp32.
++            gate = gate.to(tl.float32)
++            act = (gate / (1.0 + tl.exp(-gate))).to(up.dtype).to(tl.float32)
++            out = act * up.to(tl.float32)
++            tl.store(
++                out_rows + offs_n[None, :],
++                out.to(output_ptr.dtype.element_ty),
++                mask=mask,
++            )
++
++
++@functools.cache
++def _num_sms(device_index: int) -> int:
++    return torch.cuda.get_device_properties(device_index).multi_processor_count
++
++
++def silu_and_mul_local_rows(
++    output: torch.Tensor,
++    input: torch.Tensor,
++    sorted_token_ids: torch.Tensor,
++    num_tokens_post_padded: torch.Tensor,
++) -> None:
++    """output[r] = silu(input[r, :N]) * input[r, N:] for every row r listed in
++    sorted_token_ids[:num_tokens_post_padded]; other output rows are left
++    untouched. input: [M * top_k, 2N], output: [M * top_k, N]."""
++    num_rows, two_n = input.shape
++    n = two_n // 2
++    assert output.shape == (num_rows, n)
++    assert input.stride(1) == 1 and output.stride(1) == 1
++    block_rows = 8
++    max_blocks = triton.cdiv(sorted_token_ids.numel(), block_rows)
++    # Arbitrary: 8 resident programs per SM saturated HBM on A100.
++    grid = (max(1, min(max_blocks, 8 * _num_sms(input.device.index))),)
++    _silu_and_mul_local_rows_kernel[grid](
++        input,
++        output,
++        sorted_token_ids,
++        num_tokens_post_padded,
++        num_rows,
++        input.stride(0),
++        output.stride(0),
++        N=n,
++        BLOCK_ROWS=block_rows,
++        BLOCK_N=256,
++        num_warps=4,
++    )
+diff --git a/vllm/model_executor/layers/fused_moe/ep_local_align.py b/vllm/model_executor/layers/fused_moe/ep_local_align.py
+new file mode 100644
+index 0000000000..241de0f435
+--- /dev/null
++++ b/vllm/model_executor/layers/fused_moe/ep_local_align.py
+@@ -0,0 +1,129 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""Multi-block moe_align_block_size for EP with all-gather dispatch.
++
++The CUDA moe_align_block_size counts experts in a single thread block, which
++takes ~0.5 ms per layer once every rank holds all M gathered tokens (M * top_k
++~ 1M ids at EP16 prefill). This version spreads counting and scattering over
++the whole GPU: per-program histograms with one atomic per (program, expert),
++a tiny scan, then a scatter that reserves one range per (program, expert).
++Output contract is that of moe_align_block_size(..., expert_map,
++ignore_invalid_experts=True); the order of tokens within an expert may differ,
++which does not change any GEMM row. Enabled with MOE_EP_LOCAL_ALIGN=1.
++"""
++
++import os
++
++import torch
++
++from vllm.triton_utils import tl, triton
++
++EP_LOCAL_ALIGN = os.environ.get("MOE_EP_LOCAL_ALIGN", "0") == "1"
++# Below this many top-k ids the single-launch CUDA kernel is faster (measured
++# on A100 for decode-sized batches).
++EP_LOCAL_ALIGN_MIN_NUMEL = int(
++    os.environ.get("MOE_EP_LOCAL_ALIGN_MIN_NUMEL", "16384")
++)
++
++
++@triton.jit
++def _local_ids(topk_ids_ptr, expert_map_ptr, offs, numel, num_experts,
++               NUM_BINS: tl.constexpr):
++    """Local expert id of each slot, NUM_BINS - 1 (a spare bin) if not local."""
++    mask = offs < numel
++    ids = tl.load(topk_ids_ptr + offs, mask=mask, other=-1).to(tl.int32)
++    in_range = (ids >= 0) & (ids < num_experts)
++    local = tl.load(expert_map_ptr + ids, mask=in_range, other=-1)
++    return tl.where(local >= 0, local, NUM_BINS - 1)
++
++
++@triton.jit
++def _count_kernel(topk_ids_ptr, expert_map_ptr, counts_ptr, numel,
++                  num_experts, num_local, NUM_BINS: tl.constexpr,
++                  BLOCK: tl.constexpr):
++    offs = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
++    local = _local_ids(topk_ids_ptr, expert_map_ptr, offs, numel, num_experts,
++                       NUM_BINS)
++    hist = tl.histogram(local, NUM_BINS)
++    bins = tl.arange(0, NUM_BINS)
++    tl.atomic_add(counts_ptr + bins, hist, mask=(bins < num_local) & (hist > 0))
++
++
++@triton.jit
++def _scan_kernel(counts_ptr, cursor_ptr, expert_ids_ptr,
++                 num_tokens_post_pad_ptr, num_local, block_size, max_m_blocks,
++                 NUM_BINS: tl.constexpr, BLOCK: tl.constexpr):
++    # Every program redoes the (tiny) scan and fills its slice of expert_ids.
++    bins = tl.arange(0, NUM_BINS)
++    is_local = bins < num_local
++    counts = tl.load(counts_ptr + bins, mask=is_local, other=0)
++    padded = tl.cdiv(counts, block_size) * block_size
++    end = tl.cumsum(padded, 0)
++    total = tl.sum(padded)
++    pid = tl.program_id(0)
++    if pid == 0:
++        tl.store(cursor_ptr + bins, end - padded, mask=is_local)
++        tl.store(num_tokens_post_pad_ptr, total)
++    blocks = pid * BLOCK + tl.arange(0, BLOCK)
++    start = blocks * block_size
++    # expert of a block = number of experts whose padded range ends at or
++    # before the block start; blocks past the total are inactive (-1).
++    expert = tl.sum(((end[None, :] <= start[:, None]) & is_local[None, :])
++                    .to(tl.int32), axis=1)
++    expert = tl.where(start < total, expert, -1)
++    tl.store(expert_ids_ptr + blocks, expert, mask=blocks < max_m_blocks)
++
++
++@triton.jit
++def _scatter_kernel(topk_ids_ptr, expert_map_ptr, cursor_ptr,
++                    sorted_token_ids_ptr, numel, num_experts, num_local,
++                    NUM_BINS: tl.constexpr, BLOCK: tl.constexpr):
++    offs = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
++    local = _local_ids(topk_ids_ptr, expert_map_ptr, offs, numel, num_experts,
++                       NUM_BINS)
++    bins = tl.arange(0, NUM_BINS)
++    one_hot = (local[:, None] == bins[None, :]).to(tl.int32)
++    rank_in_block = tl.cumsum(one_hot, 0)  # inclusive, per expert
++    hist = tl.sum(one_hot, 0)
++    base = tl.atomic_add(cursor_ptr + bins, hist,
++                         mask=(bins < num_local) & (hist > 0))
++    pos = tl.sum(one_hot * (base[None, :] + rank_in_block - 1), axis=1)
++    tl.store(sorted_token_ids_ptr + pos, offs, mask=local < num_local)
++
++
++def moe_align_block_size_local(
++    topk_ids: torch.Tensor,
++    block_size: int,
++    num_experts: int,
++    expert_map: torch.Tensor,
++    num_local_experts: int,
++) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
++    """Same outputs as moe_align_block_size(topk_ids, block_size, num_experts,
++    expert_map, ignore_invalid_experts=True), with expert_ids in local ids."""
++    numel = topk_ids.numel()
++    device = topk_ids.device
++    max_num_tokens_padded = numel + num_experts * (block_size - 1)
++    if numel < num_experts:
++        max_num_tokens_padded = min(numel * block_size, max_num_tokens_padded)
++    max_m_blocks = triton.cdiv(max_num_tokens_padded, block_size)
++    sorted_token_ids = torch.full((max_num_tokens_padded,), numel,
++                                  dtype=torch.int32, device=device)
++    expert_ids = torch.empty((max_m_blocks,), dtype=torch.int32, device=device)
++    num_tokens_post_pad = torch.empty((1,), dtype=torch.int32, device=device)
++    counts = torch.zeros((num_local_experts,), dtype=torch.int32, device=device)
++    cursor = torch.empty_like(counts)
++
++    num_bins = triton.next_power_of_2(num_local_experts + 1)
++    count_block = 1024
++    scatter_block = 256
++    _count_kernel[(triton.cdiv(numel, count_block),)](
++        topk_ids, expert_map, counts, numel, num_experts, num_local_experts,
++        NUM_BINS=num_bins, BLOCK=count_block)
++    scan_block = 1024
++    _scan_kernel[(triton.cdiv(max_m_blocks, scan_block),)](
++        counts, cursor, expert_ids, num_tokens_post_pad, num_local_experts,
++        block_size, max_m_blocks, NUM_BINS=num_bins, BLOCK=scan_block)
++    _scatter_kernel[(triton.cdiv(numel, scatter_block),)](
++        topk_ids, expert_map, cursor, sorted_token_ids, numel, num_experts,
++        num_local_experts, NUM_BINS=num_bins, BLOCK=scatter_block)
++    return sorted_token_ids, expert_ids, num_tokens_post_pad
+diff --git a/vllm/model_executor/layers/fused_moe/experts/triton_moe.py b/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
+index ee3b9b3f4b..e6f464d21e 100644
+--- a/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
++++ b/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
+@@ -15,6 +15,15 @@ from vllm.model_executor.layers.fused_moe.config import (
+     FusedMoEParallelConfig,
+     FusedMoEQuantConfig,
+ )
++from vllm.model_executor.layers.fused_moe.ep_local_activation import (
++    EP_LOCAL_ACTIVATION,
++    silu_and_mul_local_rows,
++)
++from vllm.model_executor.layers.fused_moe.ep_local_align import (
++    EP_LOCAL_ALIGN,
++    EP_LOCAL_ALIGN_MIN_NUMEL,
++    moe_align_block_size_local,
++)
+ from vllm.model_executor.layers.fused_moe.experts.lora_experts_mixin import (
+     LoRAExpertsMixin,
+ )
+@@ -358,20 +367,35 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+ 
+         # Include fused shared-expert rows while preserving EP remapping.
+         num_align_experts = w1.shape[0] if expert_map is None else global_num_experts
+-        sorted_token_ids, expert_ids, num_tokens_post_padded = (
+-            _prepare_expert_assignment(
+-                topk_ids,
+-                config,
+-                num_tokens,
+-                top_k_num,
+-                num_align_experts,
+-                expert_map,
+-                use_int8_w8a16=self.quant_config.use_int8_w8a16,
+-                use_int4_w4a16=self.quant_config.use_int4_w4a16,
+-                block_shape=self.block_shape,
+-                ignore_invalid_experts=skip_invalid,
++        if (
++            EP_LOCAL_ALIGN
++            and skip_invalid
++            and topk_ids.numel() >= EP_LOCAL_ALIGN_MIN_NUMEL
++        ):
++            sorted_token_ids, expert_ids, num_tokens_post_padded = (
++                moe_align_block_size_local(
++                    topk_ids,
++                    config["BLOCK_SIZE_M"],
++                    num_align_experts,
++                    expert_map,
++                    w1.shape[0],
++                )
++            )
++        else:
++            sorted_token_ids, expert_ids, num_tokens_post_padded = (
++                _prepare_expert_assignment(
++                    topk_ids,
++                    config,
++                    num_tokens,
++                    top_k_num,
++                    num_align_experts,
++                    expert_map,
++                    use_int8_w8a16=self.quant_config.use_int8_w8a16,
++                    use_int4_w4a16=self.quant_config.use_int4_w4a16,
++                    block_shape=self.block_shape,
++                    ignore_invalid_experts=skip_invalid,
++                )
+             )
+-        )
+ 
+         # LoRA w13: applied to intermediate_cache1 before activation. When
+         # the LoRA layer requested a dual-stream schedule, we run base w13
+@@ -515,9 +539,24 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+                 quant_dtype=current_platform.fp8_dtype(),
+             )
+         else:
+-            self.activation(
+-                activation, intermediate_cache2, intermediate_cache1.view(-1, N)
+-            )
++            if (
++                EP_LOCAL_ACTIVATION
++                and skip_invalid
++                and sorted_token_ids is not None
++                and activation == MoEActivation.SILU
++                and self.activation_config.clamp_limit is None
++            ):
++                # Rows dropped at alignment are never read by the second GEMM.
++                silu_and_mul_local_rows(
++                    intermediate_cache2,
++                    intermediate_cache1.view(-1, N),
++                    sorted_token_ids,
++                    num_tokens_post_padded,
++                )
++            else:
++                self.activation(
++                    activation, intermediate_cache2, intermediate_cache1.view(-1, N)
++                )
+ 
+             qintermediate_cache2, a2q_scale = moe_kernel_quantize_input(
+                 intermediate_cache2,
+-- 
+2.51.0
+

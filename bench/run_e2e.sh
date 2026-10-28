@@ -24,10 +24,14 @@ DATASET=$PROJ/data/sharegpt_in1024_out512.jsonl
 OUT=${OUT:-${RESULTS_ROOT:-$PROJ/results/e2e}/${FRAMEWORK}/ngpu${NGPU}/${STRATEGY}}
 mkdir -p "$OUT"
 
+# Routing strategy: vLLM's own switch (strategies registered by
+# routing_control/vllm_plugin.py) or routing_control/sglang_plugin.py.
 if [ "$STRATEGY" = natural ]; then
-  unset VLLM_MOE_ROUTING_SIMULATION_STRATEGY
-else
+  unset VLLM_MOE_ROUTING_SIMULATION_STRATEGY RC_ROUTING_STRATEGY
+elif [ "$FRAMEWORK" = vllm ]; then
   export VLLM_MOE_ROUTING_SIMULATION_STRATEGY=$STRATEGY
+else
+  export RC_ROUTING_STRATEGY=$STRATEGY
 fi
 if [ "$MODE" = stats ]; then export RC_RECORD=1; else unset RC_RECORD; fi
 if [ "$MODE" = profile ]; then
