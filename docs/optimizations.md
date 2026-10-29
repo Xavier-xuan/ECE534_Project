@@ -50,6 +50,23 @@ decode（4 卡 416 token、16 卡 1664 token）走原 kernel，不变。
 - **把 SiLU-and-mul 融进第一个 GEMM**：每步两次 `tl.dot`（gate、up）比不融合慢 100–700 µs，
   超过省下的激活时间；把 gate/up 拼成一次 `tl.dot` 的写法更慢且结果不对。A100 上的 Triton 不划算。
 
+## 和已有工作的关系（编号见 `docs/survey.md` 总表）
+- **已有的**：persistent grouped GEMM（#25 PyTorch blog，训练、无 EP；#27 ExpertPlex，SGLang、H800，
+  用单边 push/pull 替换 DeepEP all-to-all），每个 expert 选不同 tiling（#23 Static Batching，H800/H20），
+  按负载选 kernel（#30 EPS-MoE，vLLM、TP），对 vLLM fused_moe 做 SplitK 和 tile 顺序（#31，单卡 decode），
+  A100 上用 Triton 融合 gate+up（#28 TritonMoE，单卡、无 EP；Qwen2-MoE、α=2.0 时反而 0.70×，
+  和我们融合激活变慢的结果一致）。所以 persistent 调度本身不是新东西。
+- **沾边但不同的**：#26 MonoMoE 把 vLLM 的 all-gather / reduce-scatter 换成自己的 dispatch/combine，
+  端到端用 TP，没有分析 all-gather 式 EP 下的浪费；#10 Libra 在 SGLang 里用 AllGather dispatch，
+  但做的是系统层的复制和 token 切分，不是 kernel。
+- **我们的新点**：all-gather 式 EP（vLLM 在 A100 上的默认 `allgather_reducescatter`、SGLang 的
+  `--moe-a2a-backend none`）下，每张卡收到所有卡的 token，只算本地约 1/P。vLLM 0.32 已经在 alignment 时
+  丢掉非本卡的 slot，`moe_sum` 也会跳过它们；剩下的浪费是 GEMM 的 grid 按汇总后的 token 数启动、
+  `silu_and_mul` 处理全部行、`moe_align` 只用一个线程块。我们按本卡实际的活来启动 grid、处理 glue，
+  在 A100 上、在 vLLM 和 SGLang 内，用可控的不均衡程度，同时和两者比较。没找到有人做过这一点
+  （survey §4：没有同时和 vLLM、SGLang 比较的工作；用 all-gather dispatch 的只有 Libra 和本项目）。
+  新意偏工程。
+
 ## 上限
 token 调度不动，最慢那张卡的计算量就固定了（16 卡 zipf_1.5 时是平均的 3.24 倍）。kernel 只能让它
 每单位工作更快：同样大小的稠密 GEMM，cuBLAS 在这张卡上约 0.67 峰值，改写后的 GEMM1 约 0.60、

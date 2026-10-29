@@ -19,8 +19,11 @@
 让负载倾斜时最慢的 rank 也能高效地算完。
 
 ## 方案（按 证据强度 / 实现代价 排序）
+按用户要求只做 kernel 改写、不动 token 调度：P2（hot expert 按中间维切到多卡，即 survey §3 G1）已删除；
+P3 属于通信，暂不做。和已有工作的关系见 `docs/optimizations.md`。
 
-### P1. EP 下 MoE glue 只处理本地行（便宜、确定有收益）
+
+### P1. EP 下 MoE glue 只处理本地行（便宜、确定有收益）——已实现，见 `docs/optimizations.md`
 把 SiLU-and-mul 融合进第一个 GEMM 的 epilogue，或者让 activation kernel 按 `sorted_token_ids`
 只处理本地行。预期：prefill step 在 4 卡约 −7%，8 卡约 −12%，16 卡约 −15%
 （glue 61 / 112 / 205 ms 中大部分可省）。
@@ -31,7 +34,7 @@ EP16、top-8 时，一个 token 平均只会用到 16 个 rank 中的约 6 个�
 节点内走 NVLink，节点间走 Slingshot，分层 dispatch。不均衡会让热点 rank 收到更多 token，
 参考 Flux（SM80 上的 AG+GEMM / GEMM+RS）、FlashMoE（SM70+，Slingshot）。
 
-### P4. 面向大 M 的 fused_moe：persistent kernel + 感知 skew 的 tile 调度
+### P4. 面向大 M 的 fused_moe：persistent kernel + 感知 skew 的 tile 调度——第一版已实现（persistent、只遍历本卡非空 tile，即 survey §3 G2(a)），见 `docs/optimizations.md`
 balanced 时只有 36% 峰值；skew 时热点 expert 的 tile 拖尾。可以用 persistent grid，
 按 tile 数做 LPT 排序，并让大小 tile 交错（参考 Static Batching）。prefill 在 balanced 和 skew 下都会受益。
 
