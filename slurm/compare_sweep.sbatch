@@ -1,8 +1,9 @@
 #!/bin/bash
 # For one GPU count, all routing strategies (timed runs only) for each
 # variant, in one allocation so baselines and optimizations share nodes.
-# Submit with the node count:
-#   sbatch -N 4 slurm/compare_sweep.sbatch
+# Submit with the node count and a time limit <= 1.5x the expected run time
+# (run approval rule), or run inside an allocation with slurm/in_alloc.sh:
+#   sbatch -N 4 -t <limit> slurm/compare_sweep.sbatch
 # Optional env: VARIANTS (default "vllm optimized sglang"), STRATEGIES,
 # REPS. Results go to results/compare/<variant>/<framework>/ngpu<N>/<strategy>:
 #   vllm              vLLM baseline
@@ -15,9 +16,8 @@
 #                     rebalancing every 500 steps from the last 500
 #SBATCH -A m4431_g
 #SBATCH -C gpu&hbm40g
-#SBATCH -q overrun
-#SBATCH -t 08:00:00
-#SBATCH --time-min=06:00:00
+#SBATCH -q regular
+#SBATCH -t 00:45:00
 #SBATCH --gpus-per-node=4
 #SBATCH --ntasks-per-node=1
 #SBATCH -c 128
