@@ -34,8 +34,6 @@ gsm8k() {  # gsm8k <name> [env...]
   echo "$name: $(tail -1 "$OUT/gsm8k_$name.log")"
   kill $server; wait $server 2>/dev/null
 }
-source "$PROJ/slurm/batch_config.sh"
-export MAX_NUM_SEQS MAX_NUM_BATCHED_TOKENS
 gsm8k baseline
 gsm8k p1_p2 MOE_EP_LOCAL_ACTIVATION=1 MOE_EP_LOCAL_ALIGN=1 \
   MOE_EP_HOT_SPLIT=$PROJ/configs/hot_split/ngpu4_natural.json

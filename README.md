@@ -23,8 +23,10 @@ implemented optimizations and their comparison against vLLM and SGLang:
 - `bench/moe_kernel_bench.py` — single-GPU fused_moe timing per EP rank under skew
 - `bench/tune_moe_ep.py` — EP-aware fused_moe tuner (real all-gather call pattern)
 - `bench/make_dataset.py`, `bench/gsm8k_check.py` — workload and correctness check
-- `slurm/serve_vllm.sh` — the frozen server config (1–4 nodes);
-  `slurm/batch_config.sh` — per-rank batch limits
+- `slurm/serve_vllm.sh`, `slurm/serve_sglang.sh` — server launch (1–4 nodes):
+  only the EP strategy (`ATTN_TP`, `ALL2ALL`) is ours, everything else is the
+  framework default as in the official recipes
+- `slurm/ep_strategy_sweep.sh` — picks the EP strategy (one run per candidate)
 - `slurm/compare_sweep.sbatch` — baselines and optimized variants in one
   allocation; `bench/compare_summary.py` — throughput vs vLLM and SGLang
 - `bench/check_moe_optimization.py`, `bench/check_hot_split.py` — per-layer
@@ -34,9 +36,12 @@ implemented optimizations and their comparison against vLLM and SGLang:
   `slurm/tune_list.sh` / `tune_moe.sbatch` — tuning
 
 ## Controlled variables
-Only the routing strategy and the GPU count change between runs. Everything
-else (parallel layout, per-rank batch limits, dataset, lengths, kernel configs,
-NCCL settings) is fixed by the files above.
+Only the routing strategy and the GPU count change between runs. The EP
+strategy is picked once by measurement (`slurm/ep_strategy_sweep.sh`); all other
+serving parameters are framework defaults (no tuning). Dataset, lengths and
+NCCL settings are fixed by the files above. The first baseline
+(`results/e2e`, `docs/baseline.md`) used tuned batch limits and kernel configs
+instead (`git show 7c912b6:slurm/batch_config.sh`).
 
 ## Reproduce
 ```

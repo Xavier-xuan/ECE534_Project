@@ -6,20 +6,19 @@
 #               stats one run with the expert-load recorder, counts .npz
 #               profile torch-profiler traces of the first 80 steps of a run
 # FRAMEWORK=vllm (default) or sglang picks slurm/serve_<framework>.sh; the
-# benchmark client is always vllm bench serve. Batch limits come from
-# slurm/batch_config.sh.
+# benchmark client is always vllm bench serve. ATTN_TP / ALL2ALL pick the EP
+# strategy (see the serve scripts); all other serving parameters are defaults.
 set -euo pipefail
 source /pscratch/sd/x/xuanyu/moe_imbalance/env.sh vllm
-source $PROJ/slurm/batch_config.sh
 FRAMEWORK=${FRAMEWORK:-vllm}
 
 STRATEGY=$1
 MODE=${2:-time}
-REPS=${3:-3}
+REPS=${3:-2}
 # SLURM_JOB_NUM_NODES is unset inside steps started with srun --jobid.
 NNODES=${SLURM_JOB_NUM_NODES:-$(scontrol show job "$SLURM_JOB_ID" | grep -oP '\bNumNodes=\K\d+')}
 NGPU=$((4 * NNODES))
-NUM_PROMPTS=${NUM_PROMPTS:-$((500 * NGPU))}
+NUM_PROMPTS=${NUM_PROMPTS:-$((200 * NGPU))}
 DATASET=$PROJ/data/sharegpt_in1024_out512.jsonl
 OUT=${OUT:-${RESULTS_ROOT:-$PROJ/results/e2e}/${FRAMEWORK}/ngpu${NGPU}/${STRATEGY}}
 mkdir -p "$OUT"
@@ -89,8 +88,7 @@ else
     bench "$NUM_PROMPTS" --save-result --result-dir "$OUT" \
       --result-filename "run${r}.json" \
       --metadata strategy="$STRATEGY" ngpu="$NGPU" rep="$r" \
-      max_num_seqs="$MAX_NUM_SEQS" \
-      max_num_batched_tokens="$MAX_NUM_BATCHED_TOKENS" \
+      attn_tp="${ATTN_TP:-1}" all2all="${ALL2ALL:-default}" \
       > "$OUT/bench_run${r}.log" 2>&1
   done
 fi

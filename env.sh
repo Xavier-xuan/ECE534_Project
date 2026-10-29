@@ -18,9 +18,9 @@ export SGLANG_CACHE_DIR=$CACHE/sglang
 export SGLANG_JIT_CACHE_DIR=$CACHE/sglang/jit
 export TVM_FFI_CACHE_DIR=$CACHE/tvm-ffi
 export SGLANG_BUILD_RUST_EXTS=none
-# EP-aware tuned fused_moe configs (bench/tune_moe_ep.py); point this at an
-# empty directory to get vLLM's default configs instead.
-export VLLM_TUNED_CONFIG_FOLDER=${VLLM_TUNED_CONFIG_FOLDER:-$PROJ/configs/fused_moe}
+# fused_moe kernel configs are the frameworks' defaults. The EP-aware tuned
+# ones (bench/tune_moe_ep.py, configs/fused_moe) are kept but off; to use them:
+#   export VLLM_TUNED_CONFIG_FOLDER=$PROJ/configs/fused_moe
 # NCCL with the AWS OFI (libfabric) plugin for Slingshot
 module load nccl/2.29.2-cu13 >/dev/null 2>&1
 # Multi-node CUDA-graph capture fails with NCCL buffer registration ("unhandled
