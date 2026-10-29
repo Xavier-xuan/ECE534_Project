@@ -1,0 +1,98 @@
+Using default MoE config. Performance might be sub-optimal! Config file not found at /pscratch/sd/x/xuanyu/moe_imbalance/src/vllm/vllm/model_executor/layers/fused_moe/configs/E=32,N=768,device_name=NVIDIA_A100-PCIE-40GB.json
+USDT:2026-10-28 19:35:04 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:04 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=   416 balanced  slowest load=1.00x pairs=   832 active=32 gemm=   251.2us glue=   28.9us eff= 0.81 BM=64 m_blocks 32/178 pad=0.59
+USDT:2026-10-28 19:35:04 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:04 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=   416 balanced  median  load=1.00x pairs=   832 active=32 gemm=   251.4us glue=   28.5us eff= 0.81 BM=64 m_blocks 32/178 pad=0.59
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=   416 natural   slowest load=1.07x pairs=   892 active=32 gemm=   254.1us glue=   29.0us eff= 0.80 BM=64 m_blocks 34/178 pad=0.59
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=   416 natural   median  load=0.98x pairs=   817 active=32 gemm=   255.9us glue=   29.7us eff= 0.79 BM=64 m_blocks 33/178 pad=0.61
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=   416 zipf_1.0  slowest load=1.21x pairs=  1008 active=32 gemm=   272.3us glue=   28.9us eff= 0.75 BM=64 m_blocks 40/178 pad=0.61
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=   416 zipf_1.0  median  load=1.06x pairs=   878 active=32 gemm=   268.8us glue=   28.1us eff= 0.76 BM=64 m_blocks 37/178 pad=0.63
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=   416 zipf_1.5  slowest load=1.44x pairs=  1200 active=30 gemm=   267.9us glue=   28.9us eff= 0.73 BM=64 m_blocks 43/178 pad=0.56
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=   416 zipf_1.5  median  load=1.08x pairs=   899 active=30 gemm=   269.3us glue=   28.6us eff= 0.71 BM=64 m_blocks 38/178 pad=0.63
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=  8192 balanced  slowest load=1.00x pairs= 16384 active=32 gemm=   978.4us glue=  349.2us eff= 0.51 BM=128 m_blocks 128/639 pad=0.00
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:05 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=  8192 balanced  median  load=1.00x pairs= 16384 active=32 gemm=  1049.5us glue=  351.0us eff= 0.47 BM=128 m_blocks 128/639 pad=0.00
+USDT:2026-10-28 19:35:06 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:06 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=  8192 natural   slowest load=1.07x pairs= 17531 active=32 gemm=  1119.8us glue=  355.2us eff= 0.47 BM=128 m_blocks 150/639 pad=0.09
+USDT:2026-10-28 19:35:06 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:06 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=  8192 natural   median  load=1.00x pairs= 16448 active=32 gemm=  1073.1us glue=  350.2us eff= 0.46 BM=128 m_blocks 143/639 pad=0.10
+USDT:2026-10-28 19:35:06 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:06 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=  8192 zipf_1.0  slowest load=1.20x pairs= 19680 active=32 gemm=  1336.2us glue=  365.9us eff= 0.45 BM=128 m_blocks 170/639 pad=0.10
+USDT:2026-10-28 19:35:06 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:06 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=  8192 zipf_1.0  median  load=1.06x pairs= 17447 active=32 gemm=  1263.7us glue=  363.3us eff= 0.42 BM=128 m_blocks 152/639 pad=0.10
+USDT:2026-10-28 19:35:06 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=  8192 zipf_1.5  slowest load=1.42x pairs= 23217 active=32 gemm=  1540.0us glue=  380.2us eff= 0.46 BM=128 m_blocks 199/639 pad=0.09
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep= 4 M=  8192 zipf_1.5  median  load=1.10x pairs= 17980 active=32 gemm=  1254.1us glue=  365.5us eff= 0.43 BM=128 m_blocks 156/639 pad=0.10
+Using default MoE config. Performance might be sub-optimal! Config file not found at /pscratch/sd/x/xuanyu/moe_imbalance/src/vllm/vllm/model_executor/layers/fused_moe/configs/E=8,N=768,device_name=NVIDIA_A100-PCIE-40GB.json
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M=  1664 balanced  slowest load=1.00x pairs=   832 active= 8 gemm=   117.6us glue=   75.2us eff= 0.49 BM=128 m_blocks 8/231 pad=0.19
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M=  1664 balanced  median  load=1.00x pairs=   832 active= 8 gemm=   115.3us glue=   71.2us eff= 0.50 BM=128 m_blocks 8/231 pad=0.19
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M=  1664 natural   slowest load=1.63x pairs=  1354 active= 8 gemm=   145.2us glue=   67.5us eff= 0.44 BM=128 m_blocks 14/231 pad=0.24
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M=  1664 natural   median  load=0.99x pairs=   820 active= 8 gemm=   141.1us glue=   65.6us eff= 0.41 BM=128 m_blocks 11/231 pad=0.42
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:07 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M=  1664 zipf_1.0  slowest load=2.44x pairs=  2027 active= 8 gemm=   193.0us glue=   67.7us eff= 0.37 BM=128 m_blocks 20/231 pad=0.21
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M=  1664 zipf_1.0  median  load=0.88x pairs=   731 active= 8 gemm=   119.6us glue=   64.5us eff= 0.47 BM=128 m_blocks 9/231 pad=0.37
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M=  1664 zipf_1.5  slowest load=3.23x pairs=  2686 active= 8 gemm=   215.0us glue=   68.8us eff= 0.38 BM=128 m_blocks 26/231 pad=0.19
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M=  1664 zipf_1.5  median  load=0.62x pairs=   520 active= 8 gemm=   117.9us glue=   63.2us eff= 0.46 BM=128 m_blocks 9/231 pad=0.55
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M= 32768 balanced  slowest load=1.00x pairs= 16384 active= 8 gemm=  1190.3us glue= 1208.7us eff= 0.42 BM=128 m_blocks 128/2175 pad=0.00
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M= 32768 balanced  median  load=1.00x pairs= 16384 active= 8 gemm=  1241.7us glue= 1213.4us eff= 0.40 BM=128 m_blocks 128/2175 pad=0.00
+USDT:2026-10-28 19:35:08 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:09 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M= 32768 natural   slowest load=1.67x pairs= 27423 active= 8 gemm=  1932.9us glue= 1262.7us eff= 0.43 BM=128 m_blocks 218/2175 pad=0.02
+USDT:2026-10-28 19:35:09 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:09 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M= 32768 natural   median  load=0.97x pairs= 15842 active= 8 gemm=  1274.3us glue= 1228.4us eff= 0.38 BM=128 m_blocks 129/2175 pad=0.04
+USDT:2026-10-28 19:35:09 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:09 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M= 32768 zipf_1.0  slowest load=2.39x pairs= 39081 active= 8 gemm=  2534.1us glue= 1309.2us eff= 0.47 BM=128 m_blocks 309/2175 pad=0.01
+USDT:2026-10-28 19:35:09 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:09 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M= 32768 zipf_1.0  median  load=0.87x pairs= 14245 active= 8 gemm=  1186.1us glue= 1225.0us eff= 0.36 BM=128 m_blocks 115/2175 pad=0.03
+USDT:2026-10-28 19:35:09 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:10 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M= 32768 zipf_1.5  slowest load=3.24x pairs= 53106 active= 8 gemm=  3250.9us glue= 1359.7us eff= 0.49 BM=128 m_blocks 418/2175 pad=0.01
+USDT:2026-10-28 19:35:10 148820:148820 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-28 19:35:10 148820:148820 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ep=16 M= 32768 zipf_1.5  median  load=0.68x pairs= 11145 active= 8 gemm=  1036.4us glue= 1220.6us eff= 0.33 BM=128 m_blocks 92/2175 pad=0.05
