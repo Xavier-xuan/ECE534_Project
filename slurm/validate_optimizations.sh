@@ -1,8 +1,8 @@
 #!/bin/bash
-# Validate P1 on one 4-GPU node before trusting the sweeps:
-#   1. per-layer correctness and timing of P1 (all EP sizes, emulated on one GPU)
+# Validate the kernel changes on one 4-GPU node before trusting the sweeps:
+#   1. per-layer correctness and timing (all EP sizes, emulated on one GPU)
 #   2. GSM8K (200 questions, natural routing) through the server for
-#      baseline and P1
+#      baseline and all kernel changes (P1 + persistent GEMM)
 # Run inside a 1-node allocation: slurm/in_alloc.sh <jobid> slurm/validate_optimizations.sh
 set -uo pipefail
 source /pscratch/sd/x/xuanyu/moe_imbalance/env.sh vllm
@@ -11,8 +11,8 @@ mkdir -p "$OUT"
 cd "$PROJ/bench"
 
 srun -N 1 -n 1 -w "$(hostname)" --gpus=1 --overlap \
-  python check_moe_optimization.py --optimization local_glue \
-  --out "$OUT/local_glue_layer.csv" > "$OUT/local_glue_layer.log" 2>&1
+  python check_moe_optimization.py --optimization all \
+  --out "$OUT/all_layer.csv" > "$OUT/all_layer.log" 2>&1
 
 gsm8k() {  # gsm8k <name> [env...]
   local name=$1; shift
@@ -29,4 +29,4 @@ gsm8k() {  # gsm8k <name> [env...]
   kill $server; wait $server 2>/dev/null
 }
 gsm8k baseline
-gsm8k p1 MOE_EP_LOCAL_ACTIVATION=1 MOE_EP_LOCAL_ALIGN=1
+gsm8k optimized MOE_EP_LOCAL_ACTIVATION=1 MOE_EP_LOCAL_ALIGN=1 MOE_EP_PERSISTENT_GEMM=1

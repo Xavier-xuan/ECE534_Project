@@ -71,7 +71,7 @@ def kernel_times(run, reps: int) -> tuple[float, float]:
 
 
 def _is_gemm(name: str) -> bool:
-    return "fused_moe_kernel" in name or "persistent_moe_gemm" in name
+    return "fused_moe_kernel" in name or "_persistent_moe_" in name
 
 
 def roofline_us(pairs: int, active: int, m: int) -> float:

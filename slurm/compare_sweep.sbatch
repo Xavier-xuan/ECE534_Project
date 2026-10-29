@@ -3,12 +3,13 @@
 # variant, in one allocation so baselines and optimizations share nodes.
 # Submit with the node count:
 #   sbatch -N 4 slurm/compare_sweep.sbatch
-# Optional env: VARIANTS (default "vllm local_glue sglang"), STRATEGIES,
+# Optional env: VARIANTS (default "vllm optimized sglang"), STRATEGIES,
 # REPS. Results go to results/compare/<variant>/<framework>/ngpu<N>/<strategy>:
 #   vllm              vLLM baseline
 #   sglang            SGLang baseline
-#   local_glue        vLLM + P1: MoE glue kernels touch only local rows
-#                     (MOE_EP_LOCAL_ACTIVATION=1 MOE_EP_LOCAL_ALIGN=1)
+#   optimized         vLLM + rewritten MoE kernels: glue kernels touch only
+#                     local rows, persistent expert GEMM (MOE_EP_LOCAL_ACTIVATION=1
+#                     MOE_EP_LOCAL_ALIGN=1 MOE_EP_PERSISTENT_GEMM=1)
 #   eplb              vLLM + its EPLB, about one redundant expert per rank
 #                     (fewest >= NGPU that make 128 + R divisible by NGPU),
 #                     rebalancing every 500 steps from the last 500
@@ -29,15 +30,15 @@ NGPU=$((4 * NNODES))
 REDUNDANT=$NGPU
 while [ $(( (128 + REDUNDANT) % NGPU )) -ne 0 ]; do REDUNDANT=$((REDUNDANT + 1)); done
 
-for v in ${VARIANTS:-vllm local_glue sglang}; do
+for v in ${VARIANTS:-vllm optimized sglang}; do
   echo "##### $(date +%T) variant=$v"
   export RESULTS_ROOT=$PROJ/results/compare/$v MODES=time
   case $v in
     vllm) FRAMEWORK=vllm "$PROJ/slurm/e2e_sweep.sbatch" ;;
     sglang) FRAMEWORK=sglang "$PROJ/slurm/e2e_sweep.sbatch" ;;
-    local_glue)
+    optimized)
       FRAMEWORK=vllm MOE_EP_LOCAL_ACTIVATION=1 MOE_EP_LOCAL_ALIGN=1 \
-        "$PROJ/slurm/e2e_sweep.sbatch" ;;
+        MOE_EP_PERSISTENT_GEMM=1 "$PROJ/slurm/e2e_sweep.sbatch" ;;
     eplb)
       FRAMEWORK=vllm VLLM_EXTRA_ARGS="--enable-eplb --eplb-config {\"num_redundant_experts\":$REDUNDANT,\"window_size\":500,\"step_interval\":500}" \
         "$PROJ/slurm/e2e_sweep.sbatch" ;;
