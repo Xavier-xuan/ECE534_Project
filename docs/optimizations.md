@@ -67,6 +67,13 @@ decode（4 卡 416 token、16 卡 1664 token）走原 kernel，不变。
   （survey §4：没有同时和 vLLM、SGLang 比较的工作；用 all-gather dispatch 的只有 Libra 和本项目）。
   新意偏工程。
 
+## baseline 的参数设置
+两个 baseline 都用框架默认参数，包括默认的 fused_moe kernel 配置；这符合领域常规（survey §4：38 篇里
+没有一篇扫过 baseline 的服务参数，大多用默认值或没写）。审稿时可能被问 vLLM fused_moe 是否用了调过的
+配置：kernel 对比里处理得最严的是 #26 MonoMoE，用了 vLLM 针对形状调好的配置，两边都走 CUDA graph。
+本项目早先调过的 EP 配置还在 `configs/fused_moe/`（默认不启用）；需要时可以加一组"调过配置的 vLLM"
+作为补充对照，由用户决定。
+
 ## 上限
 token 调度不动，最慢那张卡的计算量就固定了（16 卡 zipf_1.5 时是平均的 3.24 倍）。kernel 只能让它
 每单位工作更快：同样大小的稠密 GEMM，cuBLAS 在这张卡上约 0.67 峰值，改写后的 GEMM1 约 0.60、
