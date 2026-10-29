@@ -33,11 +33,6 @@ else
   export RC_ROUTING_STRATEGY=$STRATEGY
 fi
 if [ "$MODE" = stats ]; then export RC_RECORD=1; else unset RC_RECORD; fi
-# P2: hot experts per layer planned from this GPU count's and strategy's
-# recorded loads (moe_optimization/hot_split_plan.py)
-if [ "${HOT_SPLIT:-0}" = 1 ]; then
-  export MOE_EP_HOT_SPLIT=$PROJ/configs/hot_split/ngpu${NGPU}_${STRATEGY}.json
-fi
 if [ "$MODE" = profile ]; then
   export VLLM_EXTRA_ARGS="--profiler-config {\"profiler\":\"torch\",\"torch_profiler_dir\":\"$OUT/traces\",\"torch_profiler_with_stack\":false,\"max_iterations\":80}"
 fi

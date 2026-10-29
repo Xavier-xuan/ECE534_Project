@@ -15,7 +15,8 @@
    prefill 的 MoE glue 从 4 卡的 61 ms 涨到 16 卡的 205 ms，比 expert GEMM 本身（146 ms）还多。
 
 所以，"消除不均衡"本身最多能拿回 headroom（真实路由约 0–1%，强 skew 5–9%）。要明显提高吞吐，
-需要把不均衡和通信、算子效率放在一起处理。
+需要把不均衡和通信、算子效率放在一起处理。主线是重写 MoE 的核心 kernel（P4），
+让负载倾斜时最慢的 rank 也能高效地算完。
 
 ## 方案（按 证据强度 / 实现代价 排序）
 
@@ -25,18 +26,10 @@
 （glue 61 / 112 / 205 ms 中大部分可省）。
 这不专门针对不均衡，但能作为后续工作的更强 baseline。
 
-### P2. hot expert 按 intermediate 维切到多个 rank，用现有 reduce-scatter 求和（针对不均衡）
-在 all-gather dispatch 下，每个 rank 本来就有所有 token。对每层每步最热的几个 expert，把它的
-768 维中间维切成 s 份，分给 s 个 rank 算 partial output，然后由已有的 reduce-scatter 求和，
-**不需要新的通信**。需要的改动：`expert_map` 扩展成 (expert, n_offset, n_len)，
-fused_moe 的两个 GEMM 支持 N 切片，每个 rank 多存热点 expert 的权重切片。
-目标是 prefill 时每层的 straggler 等待（zipf_1.0：4 卡 +48 ms/step，8 卡 +82 ms，16 卡 +213 ms）。
-上限 = headroom，强 skew 时 5–12%，真实路由约 1%。
-
 ### P3. 通信：用去重的 all-to-all 替换 all-gather / reduce-scatter，并与 expert GEMM 重叠（规模化后收益最大）
 EP16、top-8 时，一个 token 平均只会用到 16 个 rank 中的约 6 个，all-to-all 可以少传约 60% 的数据。
 节点内走 NVLink，节点间走 Slingshot，分层 dispatch。不均衡会让热点 rank 收到更多 token，
-所以可以和 P2 结合，用切分来平衡接收量。参考 Flux（SM80 上的 AG+GEMM / GEMM+RS）、FlashMoE（SM70+，Slingshot）。
+参考 Flux（SM80 上的 AG+GEMM / GEMM+RS）、FlashMoE（SM70+，Slingshot）。
 
 ### P4. 面向大 M 的 fused_moe：persistent kernel + 感知 skew 的 tile 调度
 balanced 时只有 36% 峰值；skew 时热点 expert 的 tile 拖尾。可以用 persistent grid，
