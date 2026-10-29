@@ -262,3 +262,34 @@
 **G5.（测量本身就是空白）在 A100 + DP-attention + allgather EP 上量化 Qwen3-30B 的不均衡损失**
 - 依据 [论文报告]：已有测量要么只给 token skew（ZeRO-Prefill：16.15×，没有吞吐损失），要么是 A800 EP8 的 under-utilization（EasyBalance：0.37），要么来自 Hopper + DeepEP（LMSYS），或是 DeepSeek/Kimi 规模的模型（CRAFT）。
 - 想法 **[推断]**：没有找到同时满足 "A100 + vLLM/SGLang + Qwen3-30B-A3B + EP4–16 + allgather/RS" 的公开测量。建议做三组对比：真实 routing、force-balanced routing（UltraEP 用作理想上界的做法）、EPLB。把每层时间拆成 max-rank compute − mean-rank compute、collective 等待、kernel 内 padding 三部分。这样可以直接看出 G1–G4 各自的上限，也可以作为论文的 motivation 一节。
+
+---
+
+## 3. 相关工作的 baseline 用的是什么（2026-10-29 核对）
+
+逐篇读了实验部分（arXiv HTML 全文、README 或 blog）。"未说明"表示原文没写。
+
+### 按 baseline 类型分
+| baseline 类型 | 工作（baseline 原文） |
+|---|---|
+| 训练/研究框架里的标准 EP（all-to-all） | MegaBlocks（Megatron-LM 里的 Tutel）；Lina（DeepSpeed）；ExFlow（DeepSpeed）；MoETuner（Megatron-LM）；Capacity-Aware（Megatron-LM，DP8+EP8）；HarMoEny（DeepSpeed-Tutel、FastMoE、FasterMoE、ExFlow）；Comet（Megatron-CUTLASS/TE、FasterMoE、Tutel）；FlashDMoE（Comet、FasterMoE、Megatron v0.11）；MoEShard（DeepSpeed-MoE）；Director（DeepSpeed 默认放置，Colossal-AI）；GRACE-MoE（Tutel、MegaBlocks、vLLM 等） |
+| 自己写的 PyTorch "标准 EP" | LLEP（torch NCCL all-to-all）；EasyBalance（自研原型，torch all_to_all_single） |
+| kernel 库 / 单卡 | ScatterMoE（MegaBlocks、HF）；TritonMoE 2605.23911（MegaBlocks、cuBLAS 循环，A100）；SonicMoE（ScatterMoE、DeepGEMM）；PyTorch persistent grouped GEMM blog（PyTorch for 循环）；PyTorch locality-aware blog（vLLM Triton fused_moe，A100）；TileLink（cuBLAS/CUTLASS+NCCL、vLLM fused GroupGEMM）；Static Batching（无对比，只报峰值百分比） |
+| vLLM | MonoMoE（vLLM Triton fused_moe，集成进 vLLM，H200，端到端用 TP 不是 EP）；EPS-MoE（vLLM TP，集成进 vLLM，H800）；ZeRO-Prefill（vLLM v0.11.0 的 DP+EP 等五种并行，A100/H100/H200，只做 prefill）；MegaFlux（vLLM 0.27.1，B200）；MegaScale-Infer（vLLM、TensorRT-LLM） |
+| SGLang | CRAFT（SGLang v0.4.8 + EPLB，A100-80GB，NCCL P2P）；Sem-MoE（SGLang 插件，Qwen3-30B-A3B，DeepEP，GPU 未说明）；UltraEP（SGLang v0.5.9 + DeepEP，只做 prefill）；Libra（SGLang v0.4.10，AllGather dispatch，H200，只做 prefill）；PROBE（SGLang 静态 EP + EPLB，DeepEP，Hopper）；ExpertPlex（SGLang，H800）；AMoE（改过的 SGLang，A100）；LMSYS 96×H100、Waterfill/LPLB blog（SGLang + DeepEP） |
+| 同时比 vLLM 和 SGLang | 没找到 |
+
+### 和本项目最接近的
+- **Qwen3-30B-A3B**：Sem-MoE（SGLang）、EasyBalance（A800，自研）、GRACE-MoE（A100，基于 MegaBlocks）、MegaFlux（真实 trace，B200）、Director、ZeRO-Prefill（在 A100+vLLM 上测了它的 skew，作为动机）。
+- **A100 + serving 引擎 + 不均衡**：CRAFT（SGLang，A100-80GB，但做的是 replica 放置）；AMoE（改过的 SGLang）。没有找到在 A100 上、在 vLLM/SGLang 里、针对不均衡做 kernel 级优化的工作。
+- **kernel 级 + 不均衡**：TritonMoE（A100 单卡，Zipf skew，对比 MegaBlocks）；MegaFlux（B200，vLLM 内，真实 skew trace）；Static Batching（H800/H20 单卡）；Comet（std sweep，Megatron）。
+- **dispatch 方式**：大多数用 all-to-all（近期多为 DeepEP，需要 Hopper）。用 all-gather 的只有 Libra（SGLang）和本项目（vLLM 在 A100 上的默认 allgather/reduce-scatter）。
+
+### 链接
+MonoMoE https://arxiv.org/html/2609.04244 ；Sem-MoE https://arxiv.org/html/2503.04398 ；CRAFT https://arxiv.org/html/2603.28768 ；
+ZeRO-Prefill https://arxiv.org/html/2605.02960 ；MegaFlux https://arxiv.org/abs/2610.00671 ；TritonMoE https://arxiv.org/html/2605.23911 ；
+GRACE-MoE https://arxiv.org/html/2509.25041v4 ；Libra https://github.com/SNU-ARC/Libra ；PROBE https://arxiv.org/html/2602.00509v2 ；
+ExpertPlex https://arxiv.org/abs/2607.18002 ；EPS-MoE https://arxiv.org/html/2410.12247v2 ；AMoE https://arxiv.org/html/2505.08944v2 ；
+UltraEP https://arxiv.org/html/2606.04101 ；Comet https://arxiv.org/html/2502.19811 ；FlashDMoE https://arxiv.org/html/2506.04667 ；
+MoEShard https://arxiv.org/html/2503.08467 ；LLEP https://arxiv.org/html/2601.17111 ；EasyBalance https://arxiv.org/html/2608.07964 ；
+SonicMoE https://arxiv.org/abs/2512.14080 ；Director https://arxiv.org/abs/2607.08782 ；PyTorch locality-aware blog https://pytorch.org/blog/accelerating-moe-model/
