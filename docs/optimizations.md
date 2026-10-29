@@ -96,11 +96,27 @@ token 调度不动，最慢那张卡的计算量就固定了（16 卡 zipf_1.5 �
 每单位工作更快：同样大小的稠密 GEMM，cuBLAS 在这张卡上约 0.67 峰值，改写后的 GEMM1 约 0.60、
 GEMM2 约 0.50。剩下的空间主要在 GEMM2 和求和（已在内存带宽上限，只能靠融合）。
 
-## 端到端（待跑）
+## 端到端
 `slurm/compare_sweep.sbatch`：同一作业里跑 vLLM baseline、vLLM + 改写 kernel（`optimized`）、
-SGLang baseline；先 4 卡、再 16 卡。用 `python bench/compare_summary.py` 汇总。
+SGLang baseline，用 `python bench/compare_summary.py` 汇总。
 - 指标：输出吞吐，以及中位 TTFT 和 TPOT（`vllm bench serve` 本来就记录）。request rate=inf 时，
   TTFT 主要是排队时间，反映 prefill 的处理速度；TPOT 反映满 batch 下 decode 一步的耗时。
   kernel 改动主要作用在 prefill（decode 走原 kernel），所以预期 TTFT 下降、TPOT 基本不变。
 - 准确率（GSM8K，`slurm/validate_optimizations.sh`）等优化全部做完再测（用户决定）；
   kernel 改动本身已验证输出与原版逐位相同。
+
+### 4 卡（2026-10-29，1 节点 interactive，每点 1 次 × 800 条，`results/compare/`）
+| 路由 | vLLM | SGLang | 改写后 | 比 vLLM | 比 SGLang | TTFT 中位（vLLM/SGLang/改写后） | TPOT 中位 |
+|---|---|---|---|---|---|---|---|
+| natural | 6926 tok/s | 6481 | 无效 | — | — | 8.5 / 26.8 / — s | 73.5 / 40.0 / — ms |
+| zipf_1.5 | 6413 | 6040 | 6513 | 1.015× | 1.078× | 9.5 / 28.8 / 9.1 s | 79.9 / 44.1 / 77.1 ms |
+
+- 改写后的 natural 无效：新节点上编译缓存是空的，新 kernel 有一部分在正式测量时才 JIT 编译，
+  编译时其它 rank 都在等，TTFT 中位从 8.5 s 涨到 271 s（TPOT 正常）。原因有两个，都已修：
+  (1) token 数每步变化，Triton 按取值特化会反复重编，已对这些参数加 `do_not_specialize`；
+  (2) 排序的 `_scan_kernel` 用了 [1024, experts] 的二维比较，单个 kernel 编译要 ~305 s，
+  改成按 expert 循环后 ~3 s（输出不变，405 种情况与 vLLM 原 kernel 逐项一致）。
+- 4 卡 prefill 的 kernel 只快 ~5%，所以端到端只有 +1.5%；卡越多收益越大（16 卡 prefill kernel 1.3–1.9×）。
+- SGLang 的 TPOT 低很多、TTFT 高很多，是两个框架默认调度不同；总吞吐 vLLM 更高。
+- 编译缓存：`slurm/compile_cache.sh` 在作业开始时把上次的缓存解压到各节点 `/tmp`，结束时存回
+  `cache/compile_cache.tar`，避免每个新节点都从头编译（vLLM 首次启动约 2.5 分钟）。

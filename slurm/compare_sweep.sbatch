@@ -30,6 +30,8 @@ NGPU=$((4 * NNODES))
 REDUNDANT=$NGPU
 while [ $(( (128 + REDUNDANT) % NGPU )) -ne 0 ]; do REDUNDANT=$((REDUNDANT + 1)); done
 
+"$PROJ/slurm/compile_cache.sh" restore
+
 for v in ${VARIANTS:-vllm optimized sglang}; do
   echo "##### $(date +%T) variant=$v"
   export RESULTS_ROOT=$PROJ/results/compare/$v MODES=time
@@ -45,3 +47,5 @@ for v in ${VARIANTS:-vllm optimized sglang}; do
     *) echo "unknown variant $v"; exit 1 ;;
   esac
 done
+
+"$PROJ/slurm/compile_cache.sh" save
