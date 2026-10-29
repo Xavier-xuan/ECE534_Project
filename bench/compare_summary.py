@@ -4,7 +4,9 @@ Reads results/compare/<variant>/<framework>/ngpu<N>/<strategy>/run*.json
 (slurm/compare_sweep.sbatch). For each row prints mean output tok/s of each
 variant and its speedup over the vLLM and the SGLang baseline measured in
 the same allocation, plus each variant's imbalance headroom
-(balanced / this strategy, same variant).
+(balanced / this strategy, same variant), and median TTFT / TPOT. With
+request rate inf, TTFT is mostly queueing behind prefill (how fast prefill
+drains) and TPOT is the decode step time at full batch.
 """
 
 import argparse
@@ -24,11 +26,15 @@ def main():
     args = p.parse_args()
 
     tput = {}  # (variant, ngpu, strategy) -> mean output tok/s
+    latency = {}  # (variant, ngpu, strategy) -> (median TTFT ms, TPOT ms)
     for vdir in sorted(glob.glob(os.path.join(args.root, "*", "*"))):
         variant = os.path.basename(os.path.dirname(vdir))
         for (ngpu, strategy), runs in load(vdir).items():
             tput[(variant, ngpu, strategy)] = st.mean(
                 r["output_throughput"] for r in runs)
+            latency[(variant, ngpu, strategy)] = (
+                st.mean(r["median_ttft_ms"] for r in runs),
+                st.mean(r["median_tpot_ms"] for r in runs))
     variants = sorted({v for v, _, _ in tput},
                       key=lambda v: (v not in BASELINES, BASELINES.index(v)
                                      if v in BASELINES else 0, v))
@@ -65,6 +71,17 @@ def main():
             t = tput.get((v, ngpu, strategy))
             bal = tput.get((v, ngpu, "balanced"))
             cells.append(f"{bal / t:16.3f}" if t and bal else f"{'-':>16}")
+        print(f"{ngpu:>4} {strategy:<9} " + " ".join(cells))
+
+    print("\nmedian TTFT (ms) / median TPOT (ms)")
+    print(f"{'ngpu':>4} {'strategy':<9} " + " ".join(
+        f"{v:>18}" for v in variants))
+    for ngpu, strategy in keys:
+        cells = []
+        for v in variants:
+            lat = latency.get((v, ngpu, strategy))
+            cells.append(f"{lat[0]:9.0f} /{lat[1]:6.1f}" if lat
+                         else f"{'-':>18}")
         print(f"{ngpu:>4} {strategy:<9} " + " ".join(cells))
 
 

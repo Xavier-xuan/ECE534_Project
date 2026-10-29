@@ -81,5 +81,9 @@ GEMM2 约 0.50。剩下的空间主要在 GEMM2 和求和（已在内存带宽�
 
 ## 端到端（待跑）
 `slurm/compare_sweep.sbatch`：同一作业里跑 vLLM baseline、vLLM + 改写 kernel（`optimized`）、
-SGLang baseline，5 种路由，2 次 × 每卡 200 条；先 4 卡、再 16 卡。
-`slurm/validate_optimizations.sh`：GSM8K 准确率（baseline vs 改写后）。
+SGLang baseline；先 4 卡、再 16 卡。用 `python bench/compare_summary.py` 汇总。
+- 指标：输出吞吐，以及中位 TTFT 和 TPOT（`vllm bench serve` 本来就记录）。request rate=inf 时，
+  TTFT 主要是排队时间，反映 prefill 的处理速度；TPOT 反映满 batch 下 decode 一步的耗时。
+  kernel 改动主要作用在 prefill（decode 走原 kernel），所以预期 TTFT 下降、TPOT 基本不变。
+- 准确率（GSM8K，`slurm/validate_optimizations.sh`）等优化全部做完再测（用户决定）；
+  kernel 改动本身已验证输出与原版逐位相同。
