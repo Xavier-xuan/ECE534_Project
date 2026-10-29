@@ -247,11 +247,175 @@ index 0000000000..241de0f435
 +        topk_ids, expert_map, cursor, sorted_token_ids, numel, num_experts,
 +        num_local_experts, NUM_BINS=num_bins, BLOCK=scatter_block)
 +    return sorted_token_ids, expert_ids, num_tokens_post_pad
+diff --git a/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py b/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py
+new file mode 100644
+index 0000000000..5d0dfc246b
+--- /dev/null
++++ b/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py
+@@ -0,0 +1,158 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""Persistent fused_moe GEMM for EP with all-gather dispatch.
++
++fused_moe_kernel launches one program per (M block, N block) of the largest
++possible sorted_token_ids, sized by all M * top_k gathered slots. Under EP only
++about 1/P of the slots are local, so most programs read num_tokens_post_padded
++and exit; at EP16 prefill over 80% of the launched programs do nothing. Here a
++fixed grid of programs loops over the tiles that exist, read from the device
++(CUDA-graph safe). Tile math is fused_moe_kernel's unquantized path, with the
++same config. Enabled with MOE_EP_PERSISTENT_GEMM=1.
++"""
++
++import functools
++import os
++from typing import Any
++
++import torch
++
++from vllm.triton_utils import tl, triton
++
++EP_PERSISTENT_GEMM = os.environ.get("MOE_EP_PERSISTENT_GEMM", "0") == "1"
++# Below this many top-k slots (decode) few programs are empty, and one program
++# per SM walking its tiles in order hides less memory latency than the regular
++# launch: 4-14% slower at EP4 with 416 tokens on A100.
++EP_PERSISTENT_GEMM_MIN_NUMEL = int(
++    os.environ.get("MOE_EP_PERSISTENT_GEMM_MIN_NUMEL", "16384")
++)
++
++
++@triton.jit
++def _persistent_moe_gemm_kernel(
++    a_ptr,
++    b_ptr,
++    c_ptr,
++    topk_weights_ptr,
++    sorted_token_ids_ptr,
++    expert_ids_ptr,
++    num_tokens_post_padded_ptr,
++    N,
++    K,
++    num_valid_tokens,
++    stride_am,
++    stride_ak,
++    stride_be,
++    stride_bk,
++    stride_bn,
++    stride_cm,
++    stride_cn,
++    BLOCK_SIZE_M: tl.constexpr,
++    BLOCK_SIZE_N: tl.constexpr,
++    BLOCK_SIZE_K: tl.constexpr,
++    GROUP_SIZE_M: tl.constexpr,
++    MUL_ROUTED_WEIGHT: tl.constexpr,
++    top_k: tl.constexpr,
++    compute_type: tl.constexpr,
++):
++    num_pid_m = tl.cdiv(tl.load(num_tokens_post_padded_ptr), BLOCK_SIZE_M)
++    num_pid_n = tl.cdiv(N, BLOCK_SIZE_N)
++    num_pid_in_group = GROUP_SIZE_M * num_pid_n
++    num_tiles = num_pid_m * num_pid_n
++    offs = tl.arange(0, BLOCK_SIZE_M).to(tl.int64)
++    offs_k = tl.arange(0, BLOCK_SIZE_K)
++    for tile in tl.range(tl.program_id(0), num_tiles, tl.num_programs(0)):
++        group_id = tile // num_pid_in_group
++        first_pid_m = group_id * GROUP_SIZE_M
++        group_size_m = min(num_pid_m - first_pid_m, GROUP_SIZE_M)
++        pid_m = first_pid_m + ((tile % num_pid_in_group) % group_size_m)
++        pid_n = (tile % num_pid_in_group) // group_size_m
++
++        offs_token = tl.load(sorted_token_ids_ptr + pid_m * BLOCK_SIZE_M + offs)
++        offs_token = offs_token.to(tl.int64)
++        token_mask = offs_token < num_valid_tokens
++        off_expert = tl.load(expert_ids_ptr + pid_m).to(tl.int64)
++
++        offs_bn = (pid_n * BLOCK_SIZE_N + tl.arange(0, BLOCK_SIZE_N).to(tl.int64)) % N
++        a_ptrs = a_ptr + (
++            offs_token[:, None] // top_k * stride_am + offs_k[None, :] * stride_ak
++        )
++        b_ptrs = (
++            b_ptr
++            + off_expert * stride_be
++            + (offs_k[:, None] * stride_bk + offs_bn[None, :] * stride_bn)
++        )
++        accumulator = tl.zeros((BLOCK_SIZE_M, BLOCK_SIZE_N), dtype=tl.float32)
++        for k in range(0, tl.cdiv(K, BLOCK_SIZE_K)):
++            a = tl.load(
++                a_ptrs,
++                mask=token_mask[:, None] & (offs_k[None, :] < K - k * BLOCK_SIZE_K),
++                other=0.0,
++            )
++            b = tl.load(b_ptrs, mask=offs_k[:, None] < K - k * BLOCK_SIZE_K, other=0.0)
++            accumulator += tl.dot(a, b)
++            a_ptrs += BLOCK_SIZE_K * stride_ak
++            b_ptrs += BLOCK_SIZE_K * stride_bk
++        if MUL_ROUTED_WEIGHT:
++            moe_weight = tl.load(topk_weights_ptr + offs_token, mask=token_mask, other=0)
++            accumulator *= moe_weight[:, None]
++        accumulator = accumulator.to(compute_type)
++        offs_cn = pid_n * BLOCK_SIZE_N + tl.arange(0, BLOCK_SIZE_N)
++        c_ptrs = c_ptr + stride_cm * offs_token[:, None] + stride_cn * offs_cn[None, :]
++        tl.store(c_ptrs, accumulator, mask=token_mask[:, None] & (offs_cn[None, :] < N))
++
++
++@functools.cache
++def _num_sms(device_index: int) -> int:
++    return torch.cuda.get_device_properties(device_index).multi_processor_count
++
++
++def invoke_persistent_moe_gemm(
++    A: torch.Tensor,
++    B: torch.Tensor,
++    C: torch.Tensor,
++    topk_weights: torch.Tensor | None,
++    sorted_token_ids: torch.Tensor,
++    expert_ids: torch.Tensor,
++    num_tokens_post_padded: torch.Tensor,
++    mul_routed_weight: bool,
++    top_k: int,
++    config: dict[str, Any],
++    compute_type: tl.dtype,
++) -> None:
++    """Same contract as invoke_fused_moe_triton_kernel for unquantized
++    weights, sorted_token_ids from alignment, no bias and no -1 expert ids
++    (alignment with ignore_invalid_experts). C is [M, top_k, N]."""
++    assert topk_weights is not None or not mul_routed_weight
++    num_tiles_max = triton.cdiv(
++        sorted_token_ids.size(0), config["BLOCK_SIZE_M"]
++    ) * triton.cdiv(B.size(1), config["BLOCK_SIZE_N"])
++    grid = (min(num_tiles_max, _num_sms(A.device.index)),)
++    _persistent_moe_gemm_kernel[grid](
++        A,
++        B,
++        C,
++        topk_weights,
++        sorted_token_ids,
++        expert_ids,
++        num_tokens_post_padded,
++        B.size(1),
++        B.size(2),
++        A.size(0) * top_k,
++        A.stride(0),
++        A.stride(1),
++        B.stride(0),
++        B.stride(2),
++        B.stride(1),
++        C.stride(1),
++        C.stride(2),
++        BLOCK_SIZE_M=config["BLOCK_SIZE_M"],
++        BLOCK_SIZE_N=config["BLOCK_SIZE_N"],
++        BLOCK_SIZE_K=config["BLOCK_SIZE_K"],
++        GROUP_SIZE_M=config["GROUP_SIZE_M"],
++        MUL_ROUTED_WEIGHT=mul_routed_weight,
++        top_k=top_k,
++        compute_type=compute_type,
++        num_warps=config.get("num_warps", 4),
++        num_stages=config.get("num_stages", 3),
++    )
 diff --git a/vllm/model_executor/layers/fused_moe/experts/triton_moe.py b/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
-index ee3b9b3f4b..2dd371a2c3 100644
+index ee3b9b3f4b..a0f045e25f 100644
 --- a/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
 +++ b/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
-@@ -15,6 +15,16 @@ from vllm.model_executor.layers.fused_moe.config import (
+@@ -15,6 +15,21 @@ from vllm.model_executor.layers.fused_moe.config import (
      FusedMoEParallelConfig,
      FusedMoEQuantConfig,
  )
@@ -259,6 +423,11 @@ index ee3b9b3f4b..2dd371a2c3 100644
 +    EP_LOCAL_ACTIVATION,
 +    EP_LOCAL_ACTIVATION_MIN_NUMEL,
 +    silu_and_mul_local_rows,
++)
++from vllm.model_executor.layers.fused_moe.ep_persistent_moe import (
++    EP_PERSISTENT_GEMM,
++    EP_PERSISTENT_GEMM_MIN_NUMEL,
++    invoke_persistent_moe_gemm,
 +)
 +from vllm.model_executor.layers.fused_moe.ep_local_align import (
 +    EP_LOCAL_ALIGN,
@@ -268,7 +437,7 @@ index ee3b9b3f4b..2dd371a2c3 100644
  from vllm.model_executor.layers.fused_moe.experts.lora_experts_mixin import (
      LoRAExpertsMixin,
  )
-@@ -358,20 +368,35 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -358,20 +373,35 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
  
          # Include fused shared-expert rows while preserving EP remapping.
          num_align_experts = w1.shape[0] if expert_map is None else global_num_experts
@@ -317,7 +486,41 @@ index ee3b9b3f4b..2dd371a2c3 100644
  
          # LoRA w13: applied to intermediate_cache1 before activation. When
          # the LoRA layer requested a dual-stream schedule, we run base w13
-@@ -515,9 +540,25 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -412,7 +442,33 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+             else (a1q_scale if a1q_scale is not None else self.a1_scale)
+         )
+ 
++        # Persistent GEMM: same tile math, grid over the tiles that exist.
++        use_persistent_gemm = (
++            EP_PERSISTENT_GEMM
++            and skip_invalid
++            and topk_ids.numel() >= EP_PERSISTENT_GEMM_MIN_NUMEL
++            and sorted_token_ids is not None
++            and self.quant_dtype is None
++            and self.w1_bias is None
++            and self.w2_bias is None
++        )
++
+         def _base_w13_fn():
++            if use_persistent_gemm:
++                invoke_persistent_moe_gemm(
++                    hidden_states,
++                    w1,
++                    intermediate_cache1,
++                    None,
++                    sorted_token_ids,
++                    expert_ids,
++                    num_tokens_post_padded,
++                    False,
++                    top_k_num,
++                    config,
++                    compute_type,
++                )
++                return
+             invoke_fused_moe_triton_kernel(
+                 hidden_states,
+                 w1,
+@@ -515,9 +571,25 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
                  quant_dtype=current_platform.fp8_dtype(),
              )
          else:
@@ -346,3 +549,25 @@ index ee3b9b3f4b..2dd371a2c3 100644
  
              qintermediate_cache2, a2q_scale = moe_kernel_quantize_input(
                  intermediate_cache2,
+@@ -534,6 +606,21 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+         # the w13 pair: base GEMM on default stream, LoRA delta on aux,
+         # join via .add_() into intermediate_cache3.
+         def _base_w2_fn():
++            if use_persistent_gemm:
++                invoke_persistent_moe_gemm(
++                    qintermediate_cache2,
++                    w2,
++                    intermediate_cache3,
++                    topk_weights,
++                    sorted_token_ids,
++                    expert_ids,
++                    num_tokens_post_padded,
++                    not apply_router_weight_on_input,
++                    1,
++                    config,
++                    compute_type,
++                )
++                return
+             invoke_fused_moe_triton_kernel(
+                 qintermediate_cache2,
+                 w2,

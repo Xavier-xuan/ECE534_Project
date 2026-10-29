@@ -11,6 +11,8 @@ Optimizations (module flags toggled in-process, so both run in one build):
   local_activation    MOE_EP_LOCAL_ACTIVATION (ep_local_activation.py)
   local_align         MOE_EP_LOCAL_ALIGN (ep_local_align.py)
   local_glue          both
+  persistent_gemm     MOE_EP_PERSISTENT_GEMM (ep_persistent_moe.py)
+  all                 all of the above
 """
 
 import argparse
@@ -28,6 +30,8 @@ FLAGS = {
     "local_activation": ["EP_LOCAL_ACTIVATION"],
     "local_align": ["EP_LOCAL_ALIGN"],
     "local_glue": ["EP_LOCAL_ACTIVATION", "EP_LOCAL_ALIGN"],
+    "persistent_gemm": ["EP_PERSISTENT_GEMM"],
+    "all": ["EP_LOCAL_ACTIVATION", "EP_LOCAL_ALIGN", "EP_PERSISTENT_GEMM"],
 }
 
 

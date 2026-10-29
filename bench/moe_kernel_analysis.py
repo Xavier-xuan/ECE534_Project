@@ -5,7 +5,7 @@ rank sees all M gathered tokens and computes its own experts (expert_map).
 For each (EP size, M, routing) the most loaded rank and a median rank are
 profiled; every kernel launched by TritonExperts.apply is timed with the torch
 profiler, taking the fastest of --reps calls. Reported per rank:
-  gemm_us       the two fused_moe_kernel launches
+  gemm_us       the two expert GEMM launches
   glue_us       everything else (alignment, activation, moe_sum, ...)
   roofline_us   max(FLOPs / 312 TFLOP/s, weight + activation bytes / 1555 GB/s)
                 for the two GEMMs; gemm_eff = roofline_us / gemm_us
@@ -23,6 +23,7 @@ import numpy as np
 import torch
 from triton import cdiv
 
+from vllm.model_executor.layers.fused_moe.experts import triton_moe
 from moe_kernel_bench import (BYTES_PER_EXPERT, FLOP_PER_PAIR, GLOBAL_E,
                               HIDDEN, INTER, PEAK_GBPS, PEAK_TFLOPS, TOP_K,
                               expert_ranges, make_ids, make_runner)
@@ -64,9 +65,13 @@ def kernel_times(run, reps: int) -> tuple[float, float]:
     gemm, glue = [], []
     for i in range(reps):
         call = events[i * per_call:(i + 1) * per_call]
-        gemm.append(sum(t for _, n, t in call if "fused_moe_kernel" in n))
-        glue.append(sum(t for _, n, t in call if "fused_moe_kernel" not in n))
+        gemm.append(sum(t for _, n, t in call if _is_gemm(n)))
+        glue.append(sum(t for _, n, t in call if not _is_gemm(n)))
     return min(gemm), min(glue)
+
+
+def _is_gemm(name: str) -> bool:
+    return "fused_moe_kernel" in name or "persistent_moe_gemm" in name
 
 
 def roofline_us(pairs: int, active: int, m: int) -> float:
@@ -88,9 +93,15 @@ def main():
     p.add_argument("--layer", type=int, default=24,
                    help="layer whose recorded load / zipf permutation is used")
     p.add_argument("--reps", type=int, default=50)
+    p.add_argument("--flags", nargs="*", default=[],
+                   help="triton_moe module flags to turn on, e.g. "
+                        "EP_PERSISTENT_GEMM EP_LOCAL_ACTIVATION EP_LOCAL_ALIGN")
     p.add_argument("--out", required=True)
     args = p.parse_args()
 
+    for flag in args.flags:
+        assert hasattr(triton_moe, flag), flag
+        setattr(triton_moe, flag, True)
     torch.manual_seed(0)
     rows = []
     weights, runners = {}, {}
