@@ -39,6 +39,9 @@ balanced 时只有 36% 峰值；skew 时热点 expert 的 tile 拖尾。可以�
 按 tile 数做 LPT 排序，并让大小 tile 交错（参考 Static Batching）。prefill 在 balanced 和 skew 下都会受益。
 
 ## 建议先补的测量
+（与相关工作的负载对比见 `docs/survey.md` 第 4 节"我们的负载和相关工作比"）
+- 按速率到达（Poisson）测延迟（TTFT/TPOT）：目前只测满载吞吐（rate=inf），serving 类论文
+  （CRAFT、UltraEP、Sem-MoE、ExpertPlex）都报 Poisson 到达下的延迟。
 - 换一个领域更集中的数据集（例如代码、数学）重新测 natural 路由。ShareGPT 是通用对话，
   Qwen3 训练时又用了 global-batch load balancing，真实 skew 可能被低估。
 - 把 kernel microbench 换成 modular 路径之后（已实现，`--path modular`），在 EP8/16 上重测 glue 和 GEMM 的占比。
