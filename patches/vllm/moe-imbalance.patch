@@ -1,9 +1,9 @@
 diff --git a/vllm/model_executor/layers/fused_moe/ep_local_activation.py b/vllm/model_executor/layers/fused_moe/ep_local_activation.py
 new file mode 100644
-index 0000000000..7b4f7efe13
+index 0000000000..b8e4efcfcf
 --- /dev/null
 +++ b/vllm/model_executor/layers/fused_moe/ep_local_activation.py
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,110 @@
 +# SPDX-License-Identifier: Apache-2.0
 +# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 +"""SiLU-and-mul over only the rows this EP rank computed.
@@ -31,7 +31,9 @@ index 0000000000..7b4f7efe13
 +)
 +
 +
-+@triton.jit
++# Token counts change every step; specializing on them would recompile
++# (seconds, all ranks waiting) in the middle of serving.
++@triton.jit(do_not_specialize=["num_valid_rows"])
 +def _silu_and_mul_local_rows_kernel(
 +    input_ptr,
 +    output_ptr,
@@ -114,7 +116,7 @@ index 0000000000..7b4f7efe13
 +    )
 diff --git a/vllm/model_executor/layers/fused_moe/ep_local_align.py b/vllm/model_executor/layers/fused_moe/ep_local_align.py
 new file mode 100644
-index 0000000000..241de0f435
+index 0000000000..c7a6fc0f82
 --- /dev/null
 +++ b/vllm/model_executor/layers/fused_moe/ep_local_align.py
 @@ -0,0 +1,129 @@
@@ -157,7 +159,7 @@ index 0000000000..241de0f435
 +    return tl.where(local >= 0, local, NUM_BINS - 1)
 +
 +
-+@triton.jit
++@triton.jit(do_not_specialize=["numel"])
 +def _count_kernel(topk_ids_ptr, expert_map_ptr, counts_ptr, numel,
 +                  num_experts, num_local, NUM_BINS: tl.constexpr,
 +                  BLOCK: tl.constexpr):
@@ -169,32 +171,32 @@ index 0000000000..241de0f435
 +    tl.atomic_add(counts_ptr + bins, hist, mask=(bins < num_local) & (hist > 0))
 +
 +
-+@triton.jit
++@triton.jit(do_not_specialize=["block_size", "max_m_blocks"])
 +def _scan_kernel(counts_ptr, cursor_ptr, expert_ids_ptr,
 +                 num_tokens_post_pad_ptr, num_local, block_size, max_m_blocks,
-+                 NUM_BINS: tl.constexpr, BLOCK: tl.constexpr):
-+    # Every program redoes the (tiny) scan and fills its slice of expert_ids.
-+    bins = tl.arange(0, NUM_BINS)
-+    is_local = bins < num_local
-+    counts = tl.load(counts_ptr + bins, mask=is_local, other=0)
-+    padded = tl.cdiv(counts, block_size) * block_size
-+    end = tl.cumsum(padded, 0)
-+    total = tl.sum(padded)
++                 BLOCK: tl.constexpr):
++    # Every program redoes the (tiny) scan over the local experts and fills
++    # its slice of expert_ids. A loop over experts rather than a
++    # [BLOCK, experts] comparison: the 2D form took ~5 min to compile.
 +    pid = tl.program_id(0)
-+    if pid == 0:
-+        tl.store(cursor_ptr + bins, end - padded, mask=is_local)
-+        tl.store(num_tokens_post_pad_ptr, total)
 +    blocks = pid * BLOCK + tl.arange(0, BLOCK)
 +    start = blocks * block_size
-+    # expert of a block = number of experts whose padded range ends at or
-+    # before the block start; blocks past the total are inactive (-1).
-+    expert = tl.sum(((end[None, :] <= start[:, None]) & is_local[None, :])
-+                    .to(tl.int32), axis=1)
-+    expert = tl.where(start < total, expert, -1)
++    expert = tl.zeros((BLOCK,), dtype=tl.int32)
++    end = 0
++    for e in range(0, num_local):
++        if pid == 0:
++            tl.store(cursor_ptr + e, end)
++        end += tl.cdiv(tl.load(counts_ptr + e), block_size) * block_size
++        # expert of a block = number of experts whose padded range ends at
++        # or before the block start
++        expert += (end <= start).to(tl.int32)
++    if pid == 0:
++        tl.store(num_tokens_post_pad_ptr, end)
++    expert = tl.where(start < end, expert, -1)  # past the total: inactive
 +    tl.store(expert_ids_ptr + blocks, expert, mask=blocks < max_m_blocks)
 +
 +
-+@triton.jit
++@triton.jit(do_not_specialize=["numel"])
 +def _scatter_kernel(topk_ids_ptr, expert_map_ptr, cursor_ptr,
 +                    sorted_token_ids_ptr, numel, num_experts, num_local,
 +                    NUM_BINS: tl.constexpr, BLOCK: tl.constexpr):
@@ -242,17 +244,17 @@ index 0000000000..241de0f435
 +    scan_block = 1024
 +    _scan_kernel[(triton.cdiv(max_m_blocks, scan_block),)](
 +        counts, cursor, expert_ids, num_tokens_post_pad, num_local_experts,
-+        block_size, max_m_blocks, NUM_BINS=num_bins, BLOCK=scan_block)
++        block_size, max_m_blocks, BLOCK=scan_block)
 +    _scatter_kernel[(triton.cdiv(numel, scatter_block),)](
 +        topk_ids, expert_map, cursor, sorted_token_ids, numel, num_experts,
 +        num_local_experts, NUM_BINS=num_bins, BLOCK=scatter_block)
 +    return sorted_token_ids, expert_ids, num_tokens_post_pad
 diff --git a/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py b/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py
 new file mode 100644
-index 0000000000..5d0dfc246b
+index 0000000000..d70d82c644
 --- /dev/null
 +++ b/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,159 @@
 +# SPDX-License-Identifier: Apache-2.0
 +# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 +"""Persistent fused_moe GEMM for EP with all-gather dispatch.
@@ -283,7 +285,8 @@ index 0000000000..5d0dfc246b
 +)
 +
 +
-+@triton.jit
++# num_valid_tokens changes every step; see ep_local_activation.py.
++@triton.jit(do_not_specialize=["num_valid_tokens"])
 +def _persistent_moe_gemm_kernel(
 +    a_ptr,
 +    b_ptr,
