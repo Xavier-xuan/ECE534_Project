@@ -1,0 +1,18 @@
+ep= 4 M=   416 balanced  base=    338.4us opt=    377.6us speedup= 0.90 max_abs=0.00e+00 mismatch=0.00e+00
+ep= 4 M=   416 zipf_1.0  base=    454.3us opt=    488.4us speedup= 0.93 max_abs=0.00e+00 mismatch=0.00e+00
+ep= 4 M=   416 zipf_1.5  base=    418.1us opt=    480.0us speedup= 0.87 max_abs=0.00e+00 mismatch=0.00e+00
+ep= 4 M=  4096 balanced  base=   1644.2us opt=   1687.0us speedup= 0.97 max_abs=0.00e+00 mismatch=0.00e+00
+ep= 4 M=  4096 zipf_1.0  base=   2327.7us opt=   2260.7us speedup= 1.03 max_abs=0.00e+00 mismatch=0.00e+00
+ep= 4 M=  4096 zipf_1.5  base=   2476.6us opt=   2614.4us speedup= 0.95 max_abs=0.00e+00 mismatch=0.00e+00
+ep= 4 M= 32768 balanced  base=  11885.9us opt=  10692.0us speedup= 1.11 max_abs=0.00e+00 mismatch=0.00e+00
+ep= 4 M= 32768 zipf_1.0  base=  10357.5us opt=   9878.8us speedup= 1.05 max_abs=0.00e+00 mismatch=0.00e+00
+ep= 4 M= 32768 zipf_1.5  base=   9810.0us opt=   8244.8us speedup= 1.19 max_abs=0.00e+00 mismatch=0.00e+00
+ep=16 M=  1664 balanced  base=    377.6us opt=    297.2us speedup= 1.27 max_abs=0.00e+00 mismatch=0.00e+00
+ep=16 M=  1664 zipf_1.0  base=    387.5us opt=    519.3us speedup= 0.75 max_abs=0.00e+00 mismatch=0.00e+00
+ep=16 M=  1664 zipf_1.5  base=    640.0us opt=    562.4us speedup= 1.14 max_abs=0.00e+00 mismatch=0.00e+00
+ep=16 M= 16384 balanced  base=   2803.0us opt=   1735.2us speedup= 1.62 max_abs=0.00e+00 mismatch=0.00e+00
+ep=16 M= 16384 zipf_1.0  base=   3239.0us opt=   3326.1us speedup= 0.97 max_abs=0.00e+00 mismatch=0.00e+00
+ep=16 M= 16384 zipf_1.5  base=   4209.0us opt=   3087.2us speedup= 1.36 max_abs=0.00e+00 mismatch=0.00e+00
+ep=16 M=131072 balanced  base=  21596.0us opt=  12596.2us speedup= 1.71 max_abs=0.00e+00 mismatch=0.00e+00
+ep=16 M=131072 zipf_1.0  base=  24834.5us opt=  16371.2us speedup= 1.52 max_abs=0.00e+00 mismatch=0.00e+00
+ep=16 M=131072 zipf_1.5  base=  40832.4us opt=  31447.7us speedup= 1.30 max_abs=0.00e+00 mismatch=0.00e+00

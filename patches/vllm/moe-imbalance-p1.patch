@@ -1,29 +1,9 @@
-From 4048d15b31f63d773a6c0f8b4fea086a66855af5 Mon Sep 17 00:00:00 2001
-From: xuanyu <xl1029@cs.rutgers.edu>
-Date: Wed, 28 Oct 2026 09:32:25 -0700
-Subject: [PATCH 1/3] fused_moe: EP glue kernels touch only local rows (P1)
-
-MOE_EP_LOCAL_ACTIVATION=1: SiLU-and-mul over the rows listed in
-sorted_token_ids instead of all gathered M * top_k rows.
-MOE_EP_LOCAL_ALIGN=1: multi-block Triton moe_align_block_size for
-expert_map + ignore_invalid_experts (single-block CUDA counting is
-~0.5 ms/layer at EP16 prefill).
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
----
- .../layers/fused_moe/ep_local_activation.py   | 103 ++++++++++++++
- .../layers/fused_moe/ep_local_align.py        | 129 ++++++++++++++++++
- .../layers/fused_moe/experts/triton_moe.py    |  71 +++++++---
- 3 files changed, 287 insertions(+), 16 deletions(-)
- create mode 100644 vllm/model_executor/layers/fused_moe/ep_local_activation.py
- create mode 100644 vllm/model_executor/layers/fused_moe/ep_local_align.py
-
 diff --git a/vllm/model_executor/layers/fused_moe/ep_local_activation.py b/vllm/model_executor/layers/fused_moe/ep_local_activation.py
 new file mode 100644
-index 0000000000..daa86e3ffc
+index 0000000000..7b4f7efe13
 --- /dev/null
 +++ b/vllm/model_executor/layers/fused_moe/ep_local_activation.py
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,108 @@
 +# SPDX-License-Identifier: Apache-2.0
 +# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 +"""SiLU-and-mul over only the rows this EP rank computed.
@@ -44,6 +24,11 @@ index 0000000000..daa86e3ffc
 +from vllm.triton_utils import tl, triton
 +
 +EP_LOCAL_ACTIVATION = os.environ.get("MOE_EP_LOCAL_ACTIVATION", "0") == "1"
++# Below this many top-k slots (decode) the dense CUDA kernel is as fast: the
++# persistent launch costs more than the rows it skips (A100, EP4, 416 tokens).
++EP_LOCAL_ACTIVATION_MIN_NUMEL = int(
++    os.environ.get("MOE_EP_LOCAL_ACTIVATION_MIN_NUMEL", "16384")
++)
 +
 +
 +@triton.jit
@@ -263,15 +248,16 @@ index 0000000000..241de0f435
 +        num_local_experts, NUM_BINS=num_bins, BLOCK=scatter_block)
 +    return sorted_token_ids, expert_ids, num_tokens_post_pad
 diff --git a/vllm/model_executor/layers/fused_moe/experts/triton_moe.py b/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
-index ee3b9b3f4b..e6f464d21e 100644
+index ee3b9b3f4b..2dd371a2c3 100644
 --- a/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
 +++ b/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
-@@ -15,6 +15,15 @@ from vllm.model_executor.layers.fused_moe.config import (
+@@ -15,6 +15,16 @@ from vllm.model_executor.layers.fused_moe.config import (
      FusedMoEParallelConfig,
      FusedMoEQuantConfig,
  )
 +from vllm.model_executor.layers.fused_moe.ep_local_activation import (
 +    EP_LOCAL_ACTIVATION,
++    EP_LOCAL_ACTIVATION_MIN_NUMEL,
 +    silu_and_mul_local_rows,
 +)
 +from vllm.model_executor.layers.fused_moe.ep_local_align import (
@@ -282,7 +268,7 @@ index ee3b9b3f4b..e6f464d21e 100644
  from vllm.model_executor.layers.fused_moe.experts.lora_experts_mixin import (
      LoRAExpertsMixin,
  )
-@@ -358,20 +367,35 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -358,20 +368,35 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
  
          # Include fused shared-expert rows while preserving EP remapping.
          num_align_experts = w1.shape[0] if expert_map is None else global_num_experts
@@ -331,7 +317,7 @@ index ee3b9b3f4b..e6f464d21e 100644
  
          # LoRA w13: applied to intermediate_cache1 before activation. When
          # the LoRA layer requested a dual-stream schedule, we run base w13
-@@ -515,9 +539,24 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -515,9 +540,25 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
                  quant_dtype=current_platform.fp8_dtype(),
              )
          else:
@@ -341,6 +327,7 @@ index ee3b9b3f4b..e6f464d21e 100644
 +            if (
 +                EP_LOCAL_ACTIVATION
 +                and skip_invalid
++                and topk_ids.numel() >= EP_LOCAL_ACTIVATION_MIN_NUMEL
 +                and sorted_token_ids is not None
 +                and activation == MoEActivation.SILU
 +                and self.activation_config.clamp_limit is None
@@ -359,6 +346,3 @@ index ee3b9b3f4b..e6f464d21e 100644
  
              qintermediate_cache2, a2q_scale = moe_kernel_quantize_input(
                  intermediate_cache2,
--- 
-2.51.0
-
