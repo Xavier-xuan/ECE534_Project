@@ -293,3 +293,16 @@ ExpertPlex https://arxiv.org/abs/2607.18002 ；EPS-MoE https://arxiv.org/html/24
 UltraEP https://arxiv.org/html/2606.04101 ；Comet https://arxiv.org/html/2502.19811 ；FlashDMoE https://arxiv.org/html/2506.04667 ；
 MoEShard https://arxiv.org/html/2503.08467 ；LLEP https://arxiv.org/html/2601.17111 ；EasyBalance https://arxiv.org/html/2608.07964 ；
 SonicMoE https://arxiv.org/abs/2512.14080 ；Director https://arxiv.org/abs/2607.08782 ；PyTorch locality-aware blog https://pytorch.org/blog/accelerating-moe-model/
+
+### 按发表 venue 看（2026-10-29 补充）
+"arXiv" 表示只查到预印本，没查到正式发表。
+- **单卡 / kernel 对比**：MegaBlocks（MLSys'23）、TileLink（MLSys'25）、ScatterMoE（arXiv'24）、Static Batching（arXiv'25）、
+  SonicMoE（arXiv'25）、Triton-distributed（arXiv'25）、TritonMoE（arXiv'26）、PyTorch 两篇 blog。
+- **推理引擎**：MegaScale-Infer（SIGCOMM'25，vLLM、TensorRT-LLM）、CRAFT（MLSys'26，SGLang）、Sem-MoE（ICLR'26，SGLang）、
+  Libra（ICLR'26，SGLang）、MonoMoE / ZeRO-Prefill / MegaFlux / GRACE-MoE（arXiv'26，vLLM）、EPS-MoE（arXiv'24，vLLM）、
+  UltraEP / PROBE / ExpertPlex（arXiv'26，SGLang）、AMoE（arXiv'25，SGLang）、LMSYS blog。
+- **训练框架 / 自研标准 EP**：Lina（ATC'23）、ExFlow（IPDPS'24）、Comet（MLSys'25）、FlashDMoE（NeurIPS'25）、
+  MoEShard（EuroMLSys'25 workshop）、Capacity-Aware（ICLR'26）、LLEP（ICML'26）、EasyBalance（ICML'26）、Director（INFOCOM'26）、
+  MoETuner（arXiv'25）、HarMoEny（arXiv'25）。
+来源：MegaScale-Infer SIGCOMM'25 https://chaojin0310.github.io/files/papers/SIGCOMM25-MegaScale-Infer.pdf ；
+ExFlow IPDPS'24 https://par.nsf.gov/servlets/purl/10568449 ；ScatterMoE、EPS-MoE 只查到 arXiv。
