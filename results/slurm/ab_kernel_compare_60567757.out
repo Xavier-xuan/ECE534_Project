@@ -1,0 +1,17 @@
+NVIDIA A100-SXM4-40GB
+Using default MoE config. Performance might be sub-optimal! Config file not found at /pscratch/sd/x/xuanyu/moe_imbalance/src/vllm/vllm/model_executor/layers/fused_moe/configs/E=32,N=768,device_name=NVIDIA_A100-SXM4-40GB.json
+ep  tokens strategy  load      A_us         B_us  A/B(median per round)
+ 4     416 natural   1.07x      446          447     1.00
+ 4     416 zipf_1.5  1.41x      476          477     1.00
+ 4    8192 natural   1.08x     1872         1648     1.14
+ 4    8192 zipf_1.5  1.42x     1890         1708     1.11
+Using default MoE config. Performance might be sub-optimal! Config file not found at /pscratch/sd/x/xuanyu/moe_imbalance/src/vllm/vllm/model_executor/layers/fused_moe/configs/E=16,N=768,device_name=NVIDIA_A100-SXM4-40GB.json
+ 8    1200 natural   1.21x      408          350     1.16
+ 8    1200 zipf_1.5  1.78x      474          409     1.16
+ 8   16384 natural   1.18x     2281         1755     1.30
+ 8   16384 zipf_1.5  1.80x     2493         2025     1.23
+Using default MoE config. Performance might be sub-optimal! Config file not found at /pscratch/sd/x/xuanyu/moe_imbalance/src/vllm/vllm/model_executor/layers/fused_moe/configs/E=8,N=768,device_name=NVIDIA_A100-SXM4-40GB.json
+16    2816 natural   1.66x      462          426     1.08
+16    2816 zipf_1.5  3.25x      579          535     1.08
+16   32768 natural   1.66x     3051         1951     1.56
+16   32768 zipf_1.5  3.23x     4459         3375     1.32
