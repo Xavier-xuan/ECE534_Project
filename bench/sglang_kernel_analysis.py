@@ -91,7 +91,10 @@ def main():
     rows, weights = [], {}
     for case in args.cases:
         ep, m = map(int, case.split(":"))
-        n_local = GLOBAL_E // ep
+        # 128 % ep != 0 (EP12): SGLang adds redundant slots, n_local per rank;
+        # with trivial placement and no dispatch algorithm, logical id e stays
+        # physical id e, so the redundant slots on the last rank get no tokens.
+        n_local = -(-GLOBAL_E // ep)
         x = torch.randn(m, HIDDEN, device="cuda", dtype=torch.bfloat16)
         topk_w = torch.rand(m, TOP_K, device="cuda")
         for strategy in args.strategies:
@@ -99,7 +102,7 @@ def main():
             per_expert = torch.bincount(ids.flatten().long(),
                                         minlength=GLOBAL_E).cpu()
             loads = [int(per_expert[r * n_local:(r + 1) * n_local].sum())
-                     for r in range(ep)]
+                     for r in range(ep)]  # slices past 128 are short
             order = np.argsort(loads)
             for role, rank in (("slowest", int(order[-1])),
                                ("median", int(order[len(order) // 2]))):
@@ -112,8 +115,10 @@ def main():
                 w1, w2 = weights[n_local]
                 mapping = torch.full((GLOBAL_E,), -1, dtype=torch.int32,
                                      device="cuda")
-                mapping[rank * n_local:(rank + 1) * n_local] = torch.arange(
-                    n_local, dtype=torch.int32, device="cuda")
+                start = rank * n_local
+                count = min(n_local, GLOBAL_E - start)
+                mapping[start:start + count] = torch.arange(
+                    count, dtype=torch.int32, device="cuda")
                 local_ids = mapping[ids.long()]
                 topk_output = StandardTopKOutput(topk_w, local_ids, None)
                 config = MoeRunnerConfig(

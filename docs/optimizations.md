@@ -33,6 +33,28 @@
 
 所有尺寸输出与原版逐位相同。16 卡 decode 的提升最小，是下一个要看的点。
 
+12 卡（login24 空闲 A100-PCIE，交替 A/B，`results/kernel_login/scale.log`）：decode（1956 token，
+每卡约 163 条请求，按 KV 容量从 8/16 卡推算）natural 1.19×、zipf_1.5 1.17×；prefill（24576）1.44× / 1.28×。
+
+### 三个框架对比（8–16 卡，login24，最慢卡一层 MoE 的 kernel 时间之和，50 次取最快）
+SGLang 12 卡按它的默认部署：128 个 expert 加 4 个冗余槽，每卡 11 个；默认不做 expert 重映射，
+冗余槽不收 token，最后一张卡只有 7 个真实 expert。数据：`results/kernel_login/scale_{vllm,rewritten,sglang}.csv`。
+
+| 场景 | 路由 | 最慢卡负载/均值 | vLLM | SGLang | 改写后 | 比 vLLM | 比 SGLang |
+|---|---|---|---|---|---|---|---|
+| 8 卡 decode（1200） | natural | 1.16× | 359 µs | 402 µs | 335 µs | 1.07× | 1.20× |
+| | zipf_1.5 | 1.79× | 529 µs | 496 µs | 430 µs | 1.23× | 1.15× |
+| 12 卡 decode（1956） | natural | 1.36× | 474 µs | 467 µs | 351 µs | 1.35× | 1.33× |
+| | zipf_1.5 | 2.48× | 594 µs | 630 µs | 514 µs | 1.16× | 1.23× |
+| 12 卡 prefill（24576） | natural | 1.38× | 3277 µs | 4750 µs | 2058 µs | 1.59× | 2.31× |
+| | zipf_1.5 | 2.51× | 3555 µs | 5050 µs | 2674 µs | 1.33× | 1.89× |
+| 16 卡 decode（2816） | natural | 1.68× | 319 µs | 428 µs | 233 µs | 1.37× | 1.83× |
+| | zipf_1.5 | 3.22× | 439 µs | 573 µs | 348 µs | 1.26× | 1.65× |
+
+kernel 时间之和不含 kernel 之间的启动空隙；decode 在服务里走 CUDA graph，没有这些空隙，所以 decode 更接近这一列。
+上面的交替 A/B 是每次调用的墙钟时间，含空隙，所以 16 卡 decode 只有 1.08×。
+SGLang 在 prefill 尺寸的 glue（排序等）约 1.1 ms，是它比 vLLM 慢的主要原因。
+
 ## kernel 改动
 | 开关 | 文件 | 内容 |
 |---|---|---|
