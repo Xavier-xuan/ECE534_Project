@@ -105,13 +105,16 @@ SGLang baseline，用 `python bench/compare_summary.py` 汇总。
 - 准确率（GSM8K，`slurm/validate_optimizations.sh`）等优化全部做完再测（用户决定）；
   kernel 改动本身已验证输出与原版逐位相同。
 
-### 4 卡（2026-10-29，1 节点 interactive，每点 1 次 × 800 条，`results/compare/`）
+### 4 卡（1 节点 interactive，每点 1 次 × 800 条，`results/compare/`）
 | 路由 | vLLM | SGLang | 改写后 | 比 vLLM | 比 SGLang | TTFT 中位（vLLM/SGLang/改写后） | TPOT 中位 |
 |---|---|---|---|---|---|---|---|
-| natural | 6926 tok/s | 6481 | 无效 | — | — | 8.5 / 26.8 / — s | 73.5 / 40.0 / — ms |
+| natural | 6924 tok/s | 6481 | 7051 | 1.018× | 1.088× | 8.6 / 26.8 / 8.0 s | 73.3 / 40.0 / 72.5 ms |
 | zipf_1.5 | 6413 | 6040 | 6513 | 1.015× | 1.078× | 9.5 / 28.8 / 9.1 s | 79.9 / 44.1 / 77.1 ms |
 
-- 改写后的 natural 无效：新节点上编译缓存是空的，新 kernel 有一部分在正式测量时才 JIT 编译，
+natural 一行的 vLLM 和改写后是 2026-10-30 在同一节点重测的（vLLM 两次分别 6926、6924 tok/s）；
+其余是 2026-10-29 的一次作业。
+
+- 10-29 那次改写后的 natural 无效（已重测）：新节点上编译缓存是空的，新 kernel 有一部分在正式测量时才 JIT 编译，
   编译时其它 rank 都在等，TTFT 中位从 8.5 s 涨到 271 s（TPOT 正常）。原因有两个，都已修：
   (1) token 数每步变化，Triton 按取值特化会反复重编，已对这些参数加 `do_not_specialize`；
   (2) 排序的 `_scan_kernel` 用了 [1024, experts] 的二维比较，单个 kernel 编译要 ~305 s，

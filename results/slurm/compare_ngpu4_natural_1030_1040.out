@@ -1,0 +1,8 @@
+compile cache: none saved yet
+##### 10:40:13 variant=vllm
+=== 10:40:13 strategy=natural mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/vllm/vllm/ngpu4/natural
+##### 10:47:11 variant=optimized
+=== 10:47:11 strategy=natural mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/optimized/vllm/ngpu4/natural
+compile cache: saved 129M
