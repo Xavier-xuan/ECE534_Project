@@ -32,6 +32,7 @@ FLAGS = {
     "local_glue": ["EP_LOCAL_ACTIVATION", "EP_LOCAL_ALIGN"],
     "persistent_gemm": ["EP_PERSISTENT_GEMM"],
     "all": ["EP_LOCAL_ACTIVATION", "EP_LOCAL_ALIGN", "EP_PERSISTENT_GEMM"],
+    "fused_decode_activation": ["EP_FUSED_DECODE_ACTIVATION"],
 }
 
 

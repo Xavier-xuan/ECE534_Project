@@ -18,13 +18,14 @@ from moe_kernel_analysis import natural_ids
 from vllm.model_executor.layers.fused_moe.experts import triton_moe
 
 REWRITTEN = ("EP_PERSISTENT_GEMM", "EP_LOCAL_ACTIVATION", "EP_LOCAL_ALIGN")
+EXPERIMENTAL = ("EP_FUSED_DECODE_ACTIVATION",)
 MODULES = {"triton_moe": triton_moe}
 
 
 def apply(flags: list[str]) -> None:
     """Turn the given flags on and every other known flag off. A flag is a
     triton_moe attribute or "module:ATTR" (module in MODULES)."""
-    known = [f"triton_moe:{f}" for f in REWRITTEN]
+    known = [f"triton_moe:{f}" for f in REWRITTEN + EXPERIMENTAL]
     want = {f if ":" in f else f"triton_moe:{f}" for f in flags}
     for name in known:
         module, attr = name.split(":")

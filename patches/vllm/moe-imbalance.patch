@@ -251,10 +251,10 @@ index 0000000000..c7a6fc0f82
 +    return sorted_token_ids, expert_ids, num_tokens_post_pad
 diff --git a/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py b/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py
 new file mode 100644
-index 0000000000..d70d82c644
+index 0000000000..1a87bacf04
 --- /dev/null
 +++ b/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py
-@@ -0,0 +1,159 @@
+@@ -0,0 +1,285 @@
 +# SPDX-License-Identifier: Apache-2.0
 +# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 +"""Persistent fused_moe GEMM for EP with all-gather dispatch.
@@ -277,6 +277,11 @@ index 0000000000..d70d82c644
 +from vllm.triton_utils import tl, triton
 +
 +EP_PERSISTENT_GEMM = os.environ.get("MOE_EP_PERSISTENT_GEMM", "0") == "1"
++# Decode-sized batches: SiLU-and-mul in the gate-up epilogue (the GEMM is
++# memory-bound there, so the second dot is free; at prefill sizes it is not).
++EP_FUSED_DECODE_ACTIVATION = (
++    os.environ.get("MOE_EP_FUSED_DECODE_ACTIVATION", "0") == "1"
++)
 +# Below this many top-k slots (decode) few programs are empty, and one program
 +# per SM walking its tiles in order hides less memory latency than the regular
 +# launch: 4-14% slower at EP4 with 416 tokens on A100.
@@ -360,6 +365,79 @@ index 0000000000..d70d82c644
 +        tl.store(c_ptrs, accumulator, mask=token_mask[:, None] & (offs_cn[None, :] < N))
 +
 +
++# num_valid_tokens changes every step; see ep_local_activation.py.
++@triton.jit(do_not_specialize=["num_valid_tokens"])
++def _moe_gate_up_silu_kernel(
++    a_ptr,
++    b_ptr,
++    c_ptr,
++    sorted_token_ids_ptr,
++    expert_ids_ptr,
++    num_tokens_post_padded_ptr,
++    N,
++    K,
++    num_valid_tokens,
++    stride_am,
++    stride_ak,
++    stride_be,
++    stride_bk,
++    stride_bn,
++    stride_cm,
++    stride_cn,
++    BLOCK_SIZE_M: tl.constexpr,
++    BLOCK_SIZE_N: tl.constexpr,
++    BLOCK_SIZE_K: tl.constexpr,
++    top_k: tl.constexpr,
++    compute_type: tl.constexpr,
++):
++    """Gate-up GEMM with SiLU-and-mul in the epilogue, one program per tile:
++    c[:, n] = silu(a @ b[n]) * (a @ b[N + n]) for n < N (b = [gate; up]).
++    Gate and up are rounded to compute_type before the activation, as when
++    they are written out and read back by the activation kernel. For
++    memory-bound (decode-sized) batches, where the second dot is free."""
++    pid = tl.program_id(0)
++    num_pid_n = tl.cdiv(N, BLOCK_SIZE_N)
++    pid_m = pid // num_pid_n
++    pid_n = pid % num_pid_n
++    if pid_m * BLOCK_SIZE_M >= tl.load(num_tokens_post_padded_ptr):
++        return
++    offs = tl.arange(0, BLOCK_SIZE_M).to(tl.int64)
++    offs_token = tl.load(sorted_token_ids_ptr + pid_m * BLOCK_SIZE_M + offs)
++    offs_token = offs_token.to(tl.int64)
++    token_mask = offs_token < num_valid_tokens
++    off_expert = tl.load(expert_ids_ptr + pid_m).to(tl.int64)
++    offs_k = tl.arange(0, BLOCK_SIZE_K)
++    offs_bn = (pid_n * BLOCK_SIZE_N + tl.arange(0, BLOCK_SIZE_N).to(tl.int64)) % N
++    a_ptrs = a_ptr + (
++        offs_token[:, None] // top_k * stride_am + offs_k[None, :] * stride_ak
++    )
++    gate_ptrs = (
++        b_ptr
++        + off_expert * stride_be
++        + (offs_k[:, None] * stride_bk + offs_bn[None, :] * stride_bn)
++    )
++    up_ptrs = gate_ptrs + N * stride_bn
++    gate = tl.zeros((BLOCK_SIZE_M, BLOCK_SIZE_N), dtype=tl.float32)
++    up = tl.zeros((BLOCK_SIZE_M, BLOCK_SIZE_N), dtype=tl.float32)
++    for k in range(0, tl.cdiv(K, BLOCK_SIZE_K)):
++        k_mask = offs_k < K - k * BLOCK_SIZE_K
++        a = tl.load(a_ptrs, mask=token_mask[:, None] & k_mask[None, :], other=0.0)
++        b_gate = tl.load(gate_ptrs, mask=k_mask[:, None], other=0.0)
++        b_up = tl.load(up_ptrs, mask=k_mask[:, None], other=0.0)
++        gate += tl.dot(a, b_gate)
++        up += tl.dot(a, b_up)
++        a_ptrs += BLOCK_SIZE_K * stride_ak
++        gate_ptrs += BLOCK_SIZE_K * stride_bk
++        up_ptrs += BLOCK_SIZE_K * stride_bk
++    gate = gate.to(compute_type).to(tl.float32)
++    up = up.to(compute_type).to(tl.float32)
++    act = (gate / (1.0 + tl.exp(-gate))).to(compute_type).to(tl.float32)
++    out = (act * up).to(compute_type)
++    offs_cn = pid_n * BLOCK_SIZE_N + tl.arange(0, BLOCK_SIZE_N)
++    c_ptrs = c_ptr + stride_cm * offs_token[:, None] + stride_cn * offs_cn[None, :]
++    tl.store(c_ptrs, out, mask=token_mask[:, None] & (offs_cn[None, :] < N))
++
++
 +@functools.cache
 +def _num_sms(device_index: int) -> int:
 +    return torch.cuda.get_device_properties(device_index).multi_processor_count
@@ -414,11 +492,59 @@ index 0000000000..d70d82c644
 +        num_warps=config.get("num_warps", 4),
 +        num_stages=config.get("num_stages", 3),
 +    )
++
++
++def invoke_moe_gate_up_silu(
++    A: torch.Tensor,
++    B: torch.Tensor,
++    C: torch.Tensor,
++    sorted_token_ids: torch.Tensor,
++    expert_ids: torch.Tensor,
++    num_tokens_post_padded: torch.Tensor,
++    top_k: int,
++    config: dict[str, Any],
++    compute_type: tl.dtype,
++) -> None:
++    """Gate-up GEMM writing silu(gate) * up, for decode-sized batches.
++    B: [E, 2N, K] with gate rows first, C: [M * top_k, N]. Each tile computes
++    BLOCK_SIZE_N / 2 gate and up columns, so it loads as much weight as a
++    regular tile of the same config."""
++    n = B.size(1) // 2
++    block_n = config["BLOCK_SIZE_N"] // 2
++    grid = (
++        triton.cdiv(sorted_token_ids.size(0), config["BLOCK_SIZE_M"])
++        * triton.cdiv(n, block_n),
++    )
++    _moe_gate_up_silu_kernel[grid](
++        A,
++        B,
++        C,
++        sorted_token_ids,
++        expert_ids,
++        num_tokens_post_padded,
++        n,
++        B.size(2),
++        A.size(0) * top_k,
++        A.stride(0),
++        A.stride(1),
++        B.stride(0),
++        B.stride(2),
++        B.stride(1),
++        C.stride(0),
++        C.stride(1),
++        BLOCK_SIZE_M=config["BLOCK_SIZE_M"],
++        BLOCK_SIZE_N=block_n,
++        BLOCK_SIZE_K=config["BLOCK_SIZE_K"],
++        top_k=top_k,
++        compute_type=compute_type,
++        num_warps=config.get("num_warps", 4),
++        num_stages=config.get("num_stages", 3),
++    )
 diff --git a/vllm/model_executor/layers/fused_moe/experts/triton_moe.py b/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
-index ee3b9b3f4b..a0f045e25f 100644
+index ee3b9b3f4b..5fdb5672e3 100644
 --- a/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
 +++ b/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
-@@ -15,6 +15,21 @@ from vllm.model_executor.layers.fused_moe.config import (
+@@ -15,6 +15,23 @@ from vllm.model_executor.layers.fused_moe.config import (
      FusedMoEParallelConfig,
      FusedMoEQuantConfig,
  )
@@ -428,8 +554,10 @@ index ee3b9b3f4b..a0f045e25f 100644
 +    silu_and_mul_local_rows,
 +)
 +from vllm.model_executor.layers.fused_moe.ep_persistent_moe import (
++    EP_FUSED_DECODE_ACTIVATION,
 +    EP_PERSISTENT_GEMM,
 +    EP_PERSISTENT_GEMM_MIN_NUMEL,
++    invoke_moe_gate_up_silu,
 +    invoke_persistent_moe_gemm,
 +)
 +from vllm.model_executor.layers.fused_moe.ep_local_align import (
@@ -440,7 +568,7 @@ index ee3b9b3f4b..a0f045e25f 100644
  from vllm.model_executor.layers.fused_moe.experts.lora_experts_mixin import (
      LoRAExpertsMixin,
  )
-@@ -358,20 +373,35 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -358,20 +375,35 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
  
          # Include fused shared-expert rows while preserving EP remapping.
          num_align_experts = w1.shape[0] if expert_map is None else global_num_experts
@@ -489,7 +617,7 @@ index ee3b9b3f4b..a0f045e25f 100644
  
          # LoRA w13: applied to intermediate_cache1 before activation. When
          # the LoRA layer requested a dual-stream schedule, we run base w13
-@@ -412,7 +442,33 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -412,7 +444,58 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
              else (a1q_scale if a1q_scale is not None else self.a1_scale)
          )
  
@@ -503,8 +631,33 @@ index ee3b9b3f4b..a0f045e25f 100644
 +            and self.w1_bias is None
 +            and self.w2_bias is None
 +        )
++        # Decode sizes: SiLU-and-mul in the gate-up epilogue.
++        fuse_decode_activation = (
++            EP_FUSED_DECODE_ACTIVATION
++            and skip_invalid
++            and topk_ids.numel() < EP_PERSISTENT_GEMM_MIN_NUMEL
++            and sorted_token_ids is not None
++            and self.quant_dtype is None
++            and self.w1_bias is None
++            and lora_context is None
++            and activation == MoEActivation.SILU
++            and self.activation_config.clamp_limit is None
++        )
 +
          def _base_w13_fn():
++            if fuse_decode_activation:
++                invoke_moe_gate_up_silu(
++                    hidden_states,
++                    w1,
++                    intermediate_cache2,
++                    sorted_token_ids,
++                    expert_ids,
++                    num_tokens_post_padded,
++                    top_k_num,
++                    config,
++                    compute_type,
++                )
++                return
 +            if use_persistent_gemm:
 +                invoke_persistent_moe_gemm(
 +                    hidden_states,
@@ -523,14 +676,16 @@ index ee3b9b3f4b..a0f045e25f 100644
              invoke_fused_moe_triton_kernel(
                  hidden_states,
                  w1,
-@@ -515,9 +571,25 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -515,9 +598,27 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
                  quant_dtype=current_platform.fp8_dtype(),
              )
          else:
 -            self.activation(
 -                activation, intermediate_cache2, intermediate_cache1.view(-1, N)
 -            )
-+            if (
++            if fuse_decode_activation:
++                pass  # done in the gate-up GEMM epilogue
++            elif (
 +                EP_LOCAL_ACTIVATION
 +                and skip_invalid
 +                and topk_ids.numel() >= EP_LOCAL_ACTIVATION_MIN_NUMEL
@@ -552,7 +707,7 @@ index ee3b9b3f4b..a0f045e25f 100644
  
              qintermediate_cache2, a2q_scale = moe_kernel_quantize_input(
                  intermediate_cache2,
-@@ -534,6 +606,21 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -534,6 +635,21 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
          # the w13 pair: base GEMM on default stream, LoRA delta on aux,
          # join via .add_() into intermediate_cache3.
          def _base_w2_fn():

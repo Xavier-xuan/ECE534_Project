@@ -19,7 +19,7 @@ REPS=${3:-2}
 NNODES=${SLURM_JOB_NUM_NODES:-$(scontrol show job "$SLURM_JOB_ID" | grep -oP '\bNumNodes=\K\d+')}
 NGPU=$((4 * NNODES))
 NUM_PROMPTS=${NUM_PROMPTS:-$((200 * NGPU))}
-DATASET=$PROJ/data/sharegpt_in1024_out512.jsonl
+DATASET=${DATASET:-$PROJ/data/sharegpt_in1024_out512.jsonl}
 OUT=${OUT:-${RESULTS_ROOT:-$PROJ/results/e2e}/${FRAMEWORK}/ngpu${NGPU}/${STRATEGY}}
 mkdir -p "$OUT"
 

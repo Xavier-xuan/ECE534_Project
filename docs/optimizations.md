@@ -62,6 +62,18 @@ decode（4 卡 416 token、16 卡 1664 token）走原 kernel，不变。
 
 以后的 kernel 级对比都用交替 A/B。
 
+## decode 尺寸的激活融合（`MOE_EP_FUSED_DECODE_ACTIVATION=1`，默认关）
+decode 时 GEMM 受内存带宽限制，第二次 `tl.dot` 不额外占时间，所以只在 decode 尺寸（top-k slot < 16384）
+把 SiLU-and-mul 放进 gate-up GEMM 的 epilogue。输出逐位相同。交替 A/B（login20，最慢卡一层 MoE）：
+
+| 场景 | balanced | natural | zipf_1.5 |
+|---|---|---|---|
+| 4 卡 decode（416 token） | 0.95× | 1.01× | 0.96× |
+| 16 卡 decode（1664 token） | 1.19× | 1.25× | 1.18× |
+
+4 卡没有收益（GEMM1 已在带宽上限附近，4 卡 decode 时 GEMM1 0.83、GEMM2 0.70 的 HBM 带宽），
+16 卡有（每卡 8 个 expert、tile 少，GPU 吃不满）。留给以后 8–16 卡用。
+
 ## 试过但放弃的
 - **更大的 tile**（128×256 等）：最慢卡的 GEMM 不变（约 2.9 ms），瓶颈不在 tile 大小。
 - **persistent 循环加 `flatten`**（让下一个 tile 的读与当前 tile 的写回重叠）：交替 A/B 0.98–0.99×，没用。
