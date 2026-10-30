@@ -17,19 +17,39 @@ from moe_kernel_bench import (GLOBAL_E, HIDDEN, INTER, TOP_K, expert_ranges,
 from moe_kernel_analysis import natural_ids
 from vllm.model_executor.layers.fused_moe.experts import triton_moe
 
-REWRITTEN = ("EP_PERSISTENT_GEMM", "EP_LOCAL_ACTIVATION", "EP_LOCAL_ALIGN")
-EXPERIMENTAL = ("EP_FUSED_DECODE_ACTIVATION",)
+REWRITTEN = ("EP_PERSISTENT_GEMM", "EP_LOCAL_ACTIVATION", "EP_LOCAL_ALIGN",
+             "EP_FUSED_DECODE_ACTIVATION")
+EXPERIMENTAL = ()
 MODULES = {"triton_moe": triton_moe}
+
+
+# Integer settings that --a / --b may override as NAME=value; reset to these.
+DEFAULT_VALUES = {
+    "EP_PERSISTENT_GEMM_MIN_NUMEL": triton_moe.EP_PERSISTENT_GEMM_MIN_NUMEL,
+    "EP_LOCAL_ACTIVATION_MIN_NUMEL": triton_moe.EP_LOCAL_ACTIVATION_MIN_NUMEL,
+    "EP_LOCAL_ALIGN_MIN_NUMEL": triton_moe.EP_LOCAL_ALIGN_MIN_NUMEL,
+}
 
 
 def apply(flags: list[str]) -> None:
     """Turn the given flags on and every other known flag off. A flag is a
-    triton_moe attribute or "module:ATTR" (module in MODULES)."""
+    triton_moe attribute or "module:ATTR" (module in MODULES); NAME=value sets
+    one of DEFAULT_VALUES, which otherwise keep their defaults."""
     known = [f"triton_moe:{f}" for f in REWRITTEN + EXPERIMENTAL]
-    want = {f if ":" in f else f"triton_moe:{f}" for f in flags}
+    values = dict(DEFAULT_VALUES)
+    switches = set()
+    for f in flags:
+        if "=" in f:
+            name, value = f.split("=")
+            assert name in values, name
+            values[name] = int(value)
+        else:
+            switches.add(f if ":" in f else f"triton_moe:{f}")
     for name in known:
         module, attr = name.split(":")
-        setattr(MODULES[module], attr, name in want)
+        setattr(MODULES[module], attr, name in switches)
+    for name, value in values.items():
+        setattr(triton_moe, name, value)
 
 
 def fastest_us(run, calls: int) -> float:

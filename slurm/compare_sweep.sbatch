@@ -9,8 +9,10 @@
 #   vllm              vLLM baseline
 #   sglang            SGLang baseline
 #   optimized         vLLM + rewritten MoE kernels: glue kernels touch only
-#                     local rows, persistent expert GEMM (MOE_EP_LOCAL_ACTIVATION=1
-#                     MOE_EP_LOCAL_ALIGN=1 MOE_EP_PERSISTENT_GEMM=1)
+#                     local rows, persistent expert GEMM, decode activation
+#                     fused into the gate-up GEMM with <= 16 local experts
+#                     (MOE_EP_LOCAL_ACTIVATION=1 MOE_EP_LOCAL_ALIGN=1
+#                     MOE_EP_PERSISTENT_GEMM=1 MOE_EP_FUSED_DECODE_ACTIVATION=1)
 #   eplb              vLLM + its EPLB, about one redundant expert per rank
 #                     (fewest >= NGPU that make 128 + R divisible by NGPU),
 #                     rebalancing every 500 steps from the last 500
@@ -40,7 +42,8 @@ for v in ${VARIANTS:-vllm optimized sglang}; do
     sglang) FRAMEWORK=sglang "$PROJ/slurm/e2e_sweep.sbatch" ;;
     optimized)
       FRAMEWORK=vllm MOE_EP_LOCAL_ACTIVATION=1 MOE_EP_LOCAL_ALIGN=1 \
-        MOE_EP_PERSISTENT_GEMM=1 "$PROJ/slurm/e2e_sweep.sbatch" ;;
+        MOE_EP_PERSISTENT_GEMM=1 MOE_EP_FUSED_DECODE_ACTIVATION=1 \
+        "$PROJ/slurm/e2e_sweep.sbatch" ;;
     eplb)
       FRAMEWORK=vllm VLLM_EXTRA_ARGS="--enable-eplb --eplb-config {\"num_redundant_experts\":$REDUNDANT,\"window_size\":500,\"step_interval\":500}" \
         "$PROJ/slurm/e2e_sweep.sbatch" ;;

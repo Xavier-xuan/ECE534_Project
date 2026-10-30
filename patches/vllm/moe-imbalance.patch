@@ -251,10 +251,10 @@ index 0000000000..c7a6fc0f82
 +    return sorted_token_ids, expert_ids, num_tokens_post_pad
 diff --git a/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py b/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py
 new file mode 100644
-index 0000000000..1a87bacf04
+index 0000000000..eb1cc95df8
 --- /dev/null
 +++ b/vllm/model_executor/layers/fused_moe/ep_persistent_moe.py
-@@ -0,0 +1,285 @@
+@@ -0,0 +1,288 @@
 +# SPDX-License-Identifier: Apache-2.0
 +# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 +"""Persistent fused_moe GEMM for EP with all-gather dispatch.
@@ -277,11 +277,14 @@ index 0000000000..1a87bacf04
 +from vllm.triton_utils import tl, triton
 +
 +EP_PERSISTENT_GEMM = os.environ.get("MOE_EP_PERSISTENT_GEMM", "0") == "1"
-+# Decode-sized batches: SiLU-and-mul in the gate-up epilogue (the GEMM is
-+# memory-bound there, so the second dot is free; at prefill sizes it is not).
++# Decode-sized batches: SiLU-and-mul in the gate-up epilogue, the second dot
++# rides on the weight loads there. Only with few local experts: interleaved
++# A/B on A100, one layer, slowest rank: 32 local experts (EP4, GEMM1 at HBM
++# bandwidth) 0.95-1.01x; 16 and 8 (EP8, EP16) 1.15-1.34x.
 +EP_FUSED_DECODE_ACTIVATION = (
 +    os.environ.get("MOE_EP_FUSED_DECODE_ACTIVATION", "0") == "1"
 +)
++EP_FUSED_DECODE_MAX_LOCAL_EXPERTS = 16
 +# Below this many top-k slots (decode) few programs are empty, and one program
 +# per SM walking its tiles in order hides less memory latency than the regular
 +# launch: 4-14% slower at EP4 with 416 tokens on A100.
@@ -541,10 +544,10 @@ index 0000000000..1a87bacf04
 +        num_stages=config.get("num_stages", 3),
 +    )
 diff --git a/vllm/model_executor/layers/fused_moe/experts/triton_moe.py b/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
-index ee3b9b3f4b..5fdb5672e3 100644
+index ee3b9b3f4b..fe30a96a44 100644
 --- a/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
 +++ b/vllm/model_executor/layers/fused_moe/experts/triton_moe.py
-@@ -15,6 +15,23 @@ from vllm.model_executor.layers.fused_moe.config import (
+@@ -15,6 +15,24 @@ from vllm.model_executor.layers.fused_moe.config import (
      FusedMoEParallelConfig,
      FusedMoEQuantConfig,
  )
@@ -555,6 +558,7 @@ index ee3b9b3f4b..5fdb5672e3 100644
 +)
 +from vllm.model_executor.layers.fused_moe.ep_persistent_moe import (
 +    EP_FUSED_DECODE_ACTIVATION,
++    EP_FUSED_DECODE_MAX_LOCAL_EXPERTS,
 +    EP_PERSISTENT_GEMM,
 +    EP_PERSISTENT_GEMM_MIN_NUMEL,
 +    invoke_moe_gate_up_silu,
@@ -568,7 +572,7 @@ index ee3b9b3f4b..5fdb5672e3 100644
  from vllm.model_executor.layers.fused_moe.experts.lora_experts_mixin import (
      LoRAExpertsMixin,
  )
-@@ -358,20 +375,35 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -358,20 +376,35 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
  
          # Include fused shared-expert rows while preserving EP remapping.
          num_align_experts = w1.shape[0] if expert_map is None else global_num_experts
@@ -617,7 +621,7 @@ index ee3b9b3f4b..5fdb5672e3 100644
  
          # LoRA w13: applied to intermediate_cache1 before activation. When
          # the LoRA layer requested a dual-stream schedule, we run base w13
-@@ -412,7 +444,58 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -412,7 +445,59 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
              else (a1q_scale if a1q_scale is not None else self.a1_scale)
          )
  
@@ -636,6 +640,7 @@ index ee3b9b3f4b..5fdb5672e3 100644
 +            EP_FUSED_DECODE_ACTIVATION
 +            and skip_invalid
 +            and topk_ids.numel() < EP_PERSISTENT_GEMM_MIN_NUMEL
++            and w1.size(0) <= EP_FUSED_DECODE_MAX_LOCAL_EXPERTS
 +            and sorted_token_ids is not None
 +            and self.quant_dtype is None
 +            and self.w1_bias is None
@@ -676,7 +681,7 @@ index ee3b9b3f4b..5fdb5672e3 100644
              invoke_fused_moe_triton_kernel(
                  hidden_states,
                  w1,
-@@ -515,9 +598,27 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -515,9 +600,27 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
                  quant_dtype=current_platform.fp8_dtype(),
              )
          else:
@@ -707,7 +712,7 @@ index ee3b9b3f4b..5fdb5672e3 100644
  
              qintermediate_cache2, a2q_scale = moe_kernel_quantize_input(
                  intermediate_cache2,
-@@ -534,6 +635,21 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
+@@ -534,6 +637,21 @@ class TritonExperts(LoRAExpertsMixin, mk.FusedMoEExpertsModular):
          # the w13 pair: base GEMM on default stream, LoRA delta on aux,
          # join via .add_() into intermediate_cache3.
          def _base_w2_fn():
