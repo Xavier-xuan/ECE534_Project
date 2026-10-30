@@ -1,6 +1,6 @@
-"""Interleaved A/B timing of one MoE layer on the slowest EP rank: vLLM's
-kernels vs the rewritten ones, alternating every round in one process so that
-GPU clock or temperature drift (or other users of a shared GPU) affects both
+"""Interleaved A/B timing of one MoE layer on the slowest EP rank: by default
+vLLM's kernels (A) vs the rewritten ones (B), or any two flag sets
+(--a / --b), alternating every round in one process so that GPU clock or temperature drift (or other users of a shared GPU) affects both
 sides alike. Reports, per case, the median over rounds of each side's time
 (fastest of --calls calls within a round) and the median per-round ratio.
 
@@ -17,12 +17,18 @@ from moe_kernel_bench import (GLOBAL_E, HIDDEN, INTER, TOP_K, expert_ranges,
 from moe_kernel_analysis import natural_ids
 from vllm.model_executor.layers.fused_moe.experts import triton_moe
 
-FLAGS = ("EP_PERSISTENT_GEMM", "EP_LOCAL_ACTIVATION", "EP_LOCAL_ALIGN")
+REWRITTEN = ("EP_PERSISTENT_GEMM", "EP_LOCAL_ACTIVATION", "EP_LOCAL_ALIGN")
+MODULES = {"triton_moe": triton_moe}
 
 
-def set_flags(on: bool) -> None:
-    for flag in FLAGS:
-        setattr(triton_moe, flag, on)
+def apply(flags: list[str]) -> None:
+    """Turn the given flags on and every other known flag off. A flag is a
+    triton_moe attribute or "module:ATTR" (module in MODULES)."""
+    known = [f"triton_moe:{f}" for f in REWRITTEN]
+    want = {f if ":" in f else f"triton_moe:{f}" for f in flags}
+    for name in known:
+        module, attr = name.split(":")
+        setattr(MODULES[module], attr, name in want)
 
 
 def fastest_us(run, calls: int) -> float:
@@ -46,10 +52,14 @@ def main():
     p.add_argument("--layer", type=int, default=24)
     p.add_argument("--rounds", type=int, default=15)
     p.add_argument("--calls", type=int, default=5)
+    p.add_argument("--a", nargs="*", default=[],
+                   help="flags of side A (default: vLLM's kernels)")
+    p.add_argument("--b", nargs="*", default=list(REWRITTEN),
+                   help="flags of side B (default: the rewritten kernels)")
     args = p.parse_args()
 
     torch.manual_seed(0)  # same draw order as moe_kernel_analysis.py
-    print("ep  tokens strategy  load   vllm_us  rewritten_us  ratio(median per round)")
+    print("ep  tokens strategy  load      A_us         B_us  A/B(median per round)")
     for case in args.cases:
         ep, m = map(int, case.split(":"))
         ranges = expert_ranges(ep)
@@ -75,20 +85,20 @@ def main():
             def run():
                 runner(x, w1, w2, topk_w, ids, emap)
 
-            for on in (False, True):  # compile both paths before timing
-                set_flags(on)
+            for flags in (args.a, args.b):  # compile both paths before timing
+                apply(flags)
                 run()
             torch.cuda.synchronize()
             base, new, ratio = [], [], []
             for _ in range(args.rounds):
-                set_flags(False)
+                apply(args.a)
                 b = fastest_us(run, args.calls)
-                set_flags(True)
+                apply(args.b)
                 r = fastest_us(run, args.calls)
                 base.append(b)
                 new.append(r)
                 ratio.append(b / r)
-            set_flags(False)
+            apply([])
             print(f"{ep:>2} {m:>7} {strategy:<9} {loads[rank] / (sum(loads) / ep):4.2f}x "
                   f"{st.median(base):8.0f} {st.median(new):12.0f} "
                   f"{st.median(ratio):8.2f}", flush=True)

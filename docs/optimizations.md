@@ -64,6 +64,7 @@ decode（4 卡 416 token、16 卡 1664 token）走原 kernel，不变。
 
 ## 试过但放弃的
 - **更大的 tile**（128×256 等）：最慢卡的 GEMM 不变（约 2.9 ms），瓶颈不在 tile 大小。
+- **persistent 循环加 `flatten`**（让下一个 tile 的读与当前 tile 的写回重叠）：交替 A/B 0.98–0.99×，没用。
 - **把 SiLU-and-mul 融进第一个 GEMM**：每步两次 `tl.dot`（gate、up）比不融合慢 100–700 µs，
   超过省下的激活时间；把 gate/up 拼成一次 `tl.dot` 的写法更慢且结果不对。A100 上的 Triton 不划算。
 
