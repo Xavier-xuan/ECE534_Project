@@ -1,0 +1,8 @@
+compile cache: restored 221M on 4 node(s)
+##### 19:44:49 variant=vllm
+=== 19:44:49 strategy=natural mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/vllm/vllm/ngpu16/natural
+##### 19:50:50 variant=optimized
+=== 19:50:50 strategy=natural mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/optimized/vllm/ngpu16/natural
+compile cache: saved 309M
