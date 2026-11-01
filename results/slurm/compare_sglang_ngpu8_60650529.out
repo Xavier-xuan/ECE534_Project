@@ -1,0 +1,5 @@
+compile cache: restored 310M on 2 node(s)
+##### 09:54:23 variant=sglang
+=== 09:54:23 strategy=natural mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/sglang/sglang/ngpu8/natural
+compile cache: saved 329M

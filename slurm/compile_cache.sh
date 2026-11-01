@@ -18,7 +18,8 @@ case ${1:?restore or save} in
       && echo "compile cache: restored $(du -h "$TAR" | cut -f1) on $NNODES node(s)" ;;
   save)
     mkdir -p "$(dirname "$TAR")"
-    tar -cf "$TAR.tmp" -C "$CACHE" . && mv "$TAR.tmp" "$TAR" \
+    # per-job temp name: concurrent jobs must not write the same file
+    tar -cf "$TAR.tmp.$SLURM_JOB_ID" -C "$CACHE" . && mv "$TAR.tmp.$SLURM_JOB_ID" "$TAR" \
       && echo "compile cache: saved $(du -h "$TAR" | cut -f1)" ;;
 esac
 exit 0
