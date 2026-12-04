@@ -1,0 +1,15 @@
+##### 15:24:49 variant=vllm
+=== 15:24:49 strategy=natural mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/vllm/vllm/ngpu4/natural
+=== 15:31:46 strategy=zipf_1.5 mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/vllm/vllm/ngpu4/zipf_1.5
+##### 15:36:13 variant=optimized
+=== 15:36:13 strategy=natural mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/optimized/vllm/ngpu4/natural
+=== 15:49:06 strategy=zipf_1.5 mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/optimized/vllm/ngpu4/zipf_1.5
+##### 15:53:08 variant=sglang
+=== 15:53:08 strategy=natural mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/sglang/sglang/ngpu4/natural
+=== 15:58:32 strategy=zipf_1.5 mode=time
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/compare/sglang/sglang/ngpu4/zipf_1.5
