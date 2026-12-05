@@ -1,0 +1,975 @@
+{
+  "schema": 2,
+  "selection": "train only; one candidate per layer, validation acceptance",
+  "objective": "mean of PER-CALL max GPU assignments; not measured GPU time",
+  "thresholds": {
+    "min_gain": 0.02,
+    "dispatch": "dynamic",
+    "online_gain_bp": 100,
+    "min_replica_gain": 0.005,
+    "max_pair_error": 0.1,
+    "max_cold_mass": 0.01
+  },
+  "layers": [
+    {
+      "layer": 0,
+      "cold": 88,
+      "warm": 58,
+      "hot": 120,
+      "replica_fraction": 0.25,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 88,
+        "warm": 58,
+        "relative_error": 0.9714040160179138,
+        "relative_layer_rms_error": 0.034274373203516006,
+        "conditional_rows": 37,
+        "decode_mass_fraction": 0.0021837708556837303
+      },
+      "train_proxy": {
+        "decode": 0.02179119481978664,
+        "decode_replica_increment": 0.02013979386328646,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.020895958867775732,
+        "prefill_replica_increment": 0.01746968525902537,
+        "prefill_p95_regression": 0.003232347354391129
+      },
+      "enabled": false,
+      "validation_proxy": {
+        "decode": 0.016449828024525326,
+        "decode_replica_increment": 0.014534012586155276,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.02217558914756934,
+        "prefill_replica_increment": 0.01562308883196395,
+        "prefill_p95_regression": 0.006034592905322854
+      },
+      "reason": "native fallback: proxy gain not robust"
+    },
+    {
+      "layer": 1,
+      "cold": 35,
+      "warm": 126,
+      "hot": 76,
+      "replica_fraction": 1.0,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 35,
+        "warm": 126,
+        "relative_error": 1.040389895439148,
+        "relative_layer_rms_error": 0.005708477925509214,
+        "conditional_rows": 40,
+        "decode_mass_fraction": 0.0011608467227521733
+      },
+      "train_proxy": {
+        "decode": 0.034280291797639584,
+        "decode_replica_increment": 0.034280291797639584,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.010577087087442094,
+        "prefill_replica_increment": 0.023483427923760902,
+        "prefill_p95_regression": 0.05099596991667067
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.032354952865257136,
+        "decode_replica_increment": 0.03223983582666623,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.007612667478684498,
+        "prefill_replica_increment": 0.0187319061899216,
+        "prefill_p95_regression": 0.05022975412438755
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 2,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 3,
+      "cold": 63,
+      "warm": 100,
+      "hot": 16,
+      "replica_fraction": 0.75,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 63,
+        "warm": 100,
+        "relative_error": 1.0449060201644897,
+        "relative_layer_rms_error": 0.0015641474165022373,
+        "conditional_rows": 27,
+        "decode_mass_fraction": 0.0007431969088671134
+      },
+      "train_proxy": {
+        "decode": 0.051674696031199896,
+        "decode_replica_increment": 0.05129382064375476,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.032718462982467944,
+        "prefill_replica_increment": 0.02425857749988436,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.05010071942446048,
+        "decode_replica_increment": 0.04947159270884338,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.04396844032479208,
+        "prefill_replica_increment": 0.03707623965096929,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 4,
+      "cold": 94,
+      "warm": 53,
+      "hot": 48,
+      "replica_fraction": 0.75,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 94,
+        "warm": 53,
+        "relative_error": 1.0180517435073853,
+        "relative_layer_rms_error": 0.05946711450815201,
+        "conditional_rows": 28,
+        "decode_mass_fraction": 0.00041137990897209135
+      },
+      "train_proxy": {
+        "decode": 0.037304240717930814,
+        "decode_replica_increment": 0.037671132479258906,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.01103190050863223,
+        "prefill_replica_increment": 0.021842650103519712,
+        "prefill_p95_regression": 0.02068733217385037
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.03661955206704259,
+        "decode_replica_increment": 0.03698896820246611,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.00970382665834435,
+        "prefill_replica_increment": 0.020487048670945307,
+        "prefill_p95_regression": 0.02315742890078644
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 5,
+      "cold": 40,
+      "warm": 52,
+      "hot": 126,
+      "replica_fraction": 1.0,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 40,
+        "warm": 52,
+        "relative_error": 1.081573724746704,
+        "relative_layer_rms_error": 0.03450484201312065,
+        "conditional_rows": 31,
+        "decode_mass_fraction": 0.0006651794452203709
+      },
+      "train_proxy": {
+        "decode": 0.06225112441630609,
+        "decode_replica_increment": 0.06225112441630609,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.027082109344140903,
+        "prefill_replica_increment": 0.027082109344140903,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.06416037221057458,
+        "decode_replica_increment": 0.06416037221057458,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.030328080336228025,
+        "prefill_replica_increment": 0.030328080336228025,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 6,
+      "cold": 15,
+      "warm": 112,
+      "hot": 52,
+      "replica_fraction": 0.5,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 15,
+        "warm": 112,
+        "relative_error": 1.1185706853866577,
+        "relative_layer_rms_error": 0.00986545905470848,
+        "conditional_rows": 16,
+        "decode_mass_fraction": 0.0005737247709126475
+      },
+      "train_proxy": {
+        "decode": 0.052986343121739665,
+        "decode_replica_increment": 0.05293083235638918,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.01752762125372509,
+        "prefill_replica_increment": 0.01658378843091468,
+        "prefill_p95_regression": 0.0006979104640233626
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.06095967952625603,
+        "decode_replica_increment": 0.060850631441428216,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.017268000889848367,
+        "prefill_replica_increment": 0.017070392914064536,
+        "prefill_p95_regression": 0.00042448834017512146
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 7,
+      "cold": 76,
+      "warm": 75,
+      "hot": 51,
+      "replica_fraction": 0.75,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 76,
+        "warm": 75,
+        "relative_error": 1.2912979125976562,
+        "relative_layer_rms_error": 0.011861350387334824,
+        "conditional_rows": 19,
+        "decode_mass_fraction": 0.0003550367961975014
+      },
+      "train_proxy": {
+        "decode": 0.04667393032774825,
+        "decode_replica_increment": 0.04667393032774825,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.011967352739040704,
+        "prefill_replica_increment": 0.011967352739040704,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.05035377358490567,
+        "decode_replica_increment": 0.05035377358490567,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.012320409430257917,
+        "prefill_replica_increment": 0.012320409430257917,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 8,
+      "cold": 29,
+      "warm": 69,
+      "hot": 46,
+      "replica_fraction": 0.75,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 29,
+        "warm": 69,
+        "relative_error": 1.1689897775650024,
+        "relative_layer_rms_error": 0.020742403343319893,
+        "conditional_rows": 16,
+        "decode_mass_fraction": 0.00025424433888305344
+      },
+      "train_proxy": {
+        "decode": 0.06235539755092823,
+        "decode_replica_increment": 0.06232894105696796,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.020906581921220746,
+        "prefill_replica_increment": 0.021058683724163085,
+        "prefill_p95_regression": 0.006936174798714445
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.060081466395112026,
+        "decode_replica_increment": 0.060001697360604345,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.019329357347496523,
+        "prefill_replica_increment": 0.02007079546895818,
+        "prefill_p95_regression": 0.005731970171019769
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 9,
+      "cold": 70,
+      "warm": 16,
+      "hot": 49,
+      "replica_fraction": 1.0,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 70,
+        "warm": 16,
+        "relative_error": 1.2239526510238647,
+        "relative_layer_rms_error": 0.01724124699831009,
+        "conditional_rows": 24,
+        "decode_mass_fraction": 0.00043762960240573514
+      },
+      "train_proxy": {
+        "decode": 0.07997855665892317,
+        "decode_replica_increment": 0.07988460261941832,
+        "decode_p95_regression": 0.011999999999998191,
+        "prefill": 0.0292485798297335,
+        "prefill_replica_increment": 0.02925007427979387,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.07129451086257876,
+        "decode_replica_increment": 0.07122287359868351,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.025820874758566204,
+        "prefill_replica_increment": 0.025748378997502153,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 10,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 11,
+      "cold": 6,
+      "warm": 9,
+      "hot": 98,
+      "replica_fraction": 0.5,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 6,
+        "warm": 9,
+        "relative_error": 1.128391146659851,
+        "relative_layer_rms_error": 0.017422083765268326,
+        "conditional_rows": 21,
+        "decode_mass_fraction": 0.0006255692677525842
+      },
+      "train_proxy": {
+        "decode": 0.02622843933376806,
+        "decode_replica_increment": 0.02622843933376806,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.01105767964820814,
+        "prefill_replica_increment": 0.01105767964820814,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.02323370372571154,
+        "decode_replica_increment": 0.02323370372571154,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.008820531229997597,
+        "prefill_replica_increment": 0.008820531229997597,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 12,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 13,
+      "cold": 100,
+      "warm": 52,
+      "hot": 64,
+      "replica_fraction": 0.25,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 100,
+        "warm": 52,
+        "relative_error": 1.0795615911483765,
+        "relative_layer_rms_error": 0.02715015783905983,
+        "conditional_rows": 18,
+        "decode_mass_fraction": 0.00047795849667731837
+      },
+      "train_proxy": {
+        "decode": 0.04751343512752704,
+        "decode_replica_increment": 0.047161224257594725,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.021944590653438345,
+        "prefill_replica_increment": 0.03130988739325802,
+        "prefill_p95_regression": 0.06796288796920937
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.05053875958030485,
+        "decode_replica_increment": 0.05040448039825762,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.024781242265926706,
+        "prefill_replica_increment": 0.030518374218293176,
+        "prefill_p95_regression": 0.06703544506350453
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 14,
+      "cold": 2,
+      "warm": 125,
+      "hot": 58,
+      "replica_fraction": 0.25,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 2,
+        "warm": 125,
+        "relative_error": 1.1073687076568604,
+        "relative_layer_rms_error": 0.03895975649356842,
+        "conditional_rows": 20,
+        "decode_mass_fraction": 0.00045796657155617676
+      },
+      "train_proxy": {
+        "decode": 0.02347158396835558,
+        "decode_replica_increment": 0.022846332945285153,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.03200051937853887,
+        "prefill_replica_increment": 0.032659939941424354,
+        "prefill_p95_regression": 0.013043149492510028
+      },
+      "enabled": false,
+      "validation_proxy": {
+        "decode": 0.019235805954078367,
+        "decode_replica_increment": 0.018578916715200844,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.035131705945144365,
+        "prefill_replica_increment": 0.03474609056524147,
+        "prefill_p95_regression": 0.012424701437880699
+      },
+      "reason": "native fallback: proxy gain not robust"
+    },
+    {
+      "layer": 15,
+      "cold": 117,
+      "warm": 110,
+      "hot": 95,
+      "replica_fraction": 1.0,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 117,
+        "warm": 110,
+        "relative_error": 1.2848979234695435,
+        "relative_layer_rms_error": 0.007574446499347687,
+        "conditional_rows": 18,
+        "decode_mass_fraction": 0.00025023049863708946
+      },
+      "train_proxy": {
+        "decode": 0.034570204331477505,
+        "decode_replica_increment": 0.034570204331477505,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.014791773859082924,
+        "prefill_replica_increment": 0.014791773859082924,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.03329543135368396,
+        "decode_replica_increment": 0.03329543135368396,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.008722632198624458,
+        "prefill_replica_increment": 0.008722632198624458,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 16,
+      "cold": 2,
+      "warm": 100,
+      "hot": 83,
+      "replica_fraction": 0.25,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 2,
+        "warm": 100,
+        "relative_error": 1.1110224723815918,
+        "relative_layer_rms_error": 0.03494977205991745,
+        "conditional_rows": 23,
+        "decode_mass_fraction": 0.0006437221070292392
+      },
+      "train_proxy": {
+        "decode": 0.03576028033184586,
+        "decode_replica_increment": 0.035297995385491276,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.03251350384460516,
+        "prefill_replica_increment": 0.03222938644773876,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.037035929933640355,
+        "decode_replica_increment": 0.036373425862223696,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.03258122817491149,
+        "prefill_replica_increment": 0.03200017020496604,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 17,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 18,
+      "cold": 117,
+      "warm": 120,
+      "hot": 64,
+      "replica_fraction": 1.0,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 117,
+        "warm": 120,
+        "relative_error": 1.2493135929107666,
+        "relative_layer_rms_error": 0.009213789366185665,
+        "conditional_rows": 16,
+        "decode_mass_fraction": 9.295814868351778e-05
+      },
+      "train_proxy": {
+        "decode": 0.03611559336951731,
+        "decode_replica_increment": 0.03611559336951731,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.016952522269581993,
+        "prefill_replica_increment": 0.016952522269581993,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.03524332579517753,
+        "decode_replica_increment": 0.03524332579517753,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.021417359073612974,
+        "prefill_replica_increment": 0.021417359073612974,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 19,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 20,
+      "cold": 54,
+      "warm": 9,
+      "hot": 103,
+      "replica_fraction": 0.25,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 54,
+        "warm": 9,
+        "relative_error": 1.1416250467300415,
+        "relative_layer_rms_error": 0.03128553181886673,
+        "conditional_rows": 16,
+        "decode_mass_fraction": 0.0013547181478583469
+      },
+      "train_proxy": {
+        "decode": 0.009143783904703384,
+        "decode_replica_increment": 0.006281724108920694,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.005498408480897776,
+        "prefill_replica_increment": 0.004226143214701161,
+        "prefill_p95_regression": 0.0014071419309398567
+      },
+      "enabled": false,
+      "validation_proxy": {
+        "decode": 0.009017360525872209,
+        "decode_replica_increment": 0.007064850258950761,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.0055583998852122285,
+        "prefill_replica_increment": 0.002282051785398753,
+        "prefill_p95_regression": 0.00013292433537836872
+      },
+      "reason": "native fallback: proxy gain not robust"
+    },
+    {
+      "layer": 21,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 22,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 23,
+      "cold": 57,
+      "warm": 121,
+      "hot": 122,
+      "replica_fraction": 0.25,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 57,
+        "warm": 121,
+        "relative_error": 1.1104590892791748,
+        "relative_layer_rms_error": 0.04714176431298256,
+        "conditional_rows": 32,
+        "decode_mass_fraction": 0.00037122975565748585
+      },
+      "train_proxy": {
+        "decode": 0.019742204244271866,
+        "decode_replica_increment": 0.019742204244271866,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.01526741298622214,
+        "prefill_replica_increment": 0.006037314369931712,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": false,
+      "validation_proxy": {
+        "decode": 0.017382135863834858,
+        "decode_replica_increment": 0.017411736353777574,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.00907272587167518,
+        "prefill_replica_increment": 0.0039636836327143765,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "native fallback: proxy gain not robust"
+    },
+    {
+      "layer": 24,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 25,
+      "cold": 100,
+      "warm": 52,
+      "hot": 64,
+      "replica_fraction": 0.5,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 100,
+        "warm": 52,
+        "relative_error": 1.1177219152450562,
+        "relative_layer_rms_error": 0.032277803868055344,
+        "conditional_rows": 19,
+        "decode_mass_fraction": 0.00034137717604784256
+      },
+      "train_proxy": {
+        "decode": 0.03856348867037185,
+        "decode_replica_increment": 0.038453863914939546,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.013893112144928055,
+        "prefill_replica_increment": 0.023513783331186366,
+        "prefill_p95_regression": 0.07652967158305628
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.04058086333797495,
+        "decode_replica_increment": 0.04044452023647116,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.02208227395944873,
+        "prefill_replica_increment": 0.027582133628645256,
+        "prefill_p95_regression": 0.06518204909624989
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 26,
+      "cold": 2,
+      "warm": 113,
+      "hot": 58,
+      "replica_fraction": 0.25,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 2,
+        "warm": 113,
+        "relative_error": 1.1083283424377441,
+        "relative_layer_rms_error": 0.04660821706056595,
+        "conditional_rows": 19,
+        "decode_mass_fraction": 0.0004531170056369865
+      },
+      "train_proxy": {
+        "decode": 0.017238830243354375,
+        "decode_replica_increment": 0.016599106429564747,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.023855321125098805,
+        "prefill_replica_increment": 0.026812821728052105,
+        "prefill_p95_regression": 0.019748551307714482
+      },
+      "enabled": false,
+      "validation_proxy": {
+        "decode": 0.016886887480002333,
+        "decode_replica_increment": 0.01656639895682066,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.02730936265112094,
+        "prefill_replica_increment": 0.028402262801535905,
+        "prefill_p95_regression": 0.016557793377532586
+      },
+      "reason": "native fallback: proxy gain not robust"
+    },
+    {
+      "layer": 27,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 28,
+      "cold": 2,
+      "warm": 97,
+      "hot": 83,
+      "replica_fraction": 0.5,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 2,
+        "warm": 97,
+        "relative_error": 1.1020475625991821,
+        "relative_layer_rms_error": 0.03830643743276596,
+        "conditional_rows": 21,
+        "decode_mass_fraction": 0.000708811480505726
+      },
+      "train_proxy": {
+        "decode": 0.04532611605151238,
+        "decode_replica_increment": 0.04518412755071688,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.04013730767342061,
+        "prefill_replica_increment": 0.039901573056495665,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.04677046948078867,
+        "decode_replica_increment": 0.04657290895632871,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.03798285611242058,
+        "prefill_replica_increment": 0.03787287146250151,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 29,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 30,
+      "cold": 77,
+      "warm": 117,
+      "hot": 56,
+      "replica_fraction": 0.25,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 77,
+        "warm": 117,
+        "relative_error": 1.1923751831054688,
+        "relative_layer_rms_error": 0.025752179324626923,
+        "conditional_rows": 19,
+        "decode_mass_fraction": 0.0008389658132115489
+      },
+      "train_proxy": {
+        "decode": 0.045581696652042036,
+        "decode_replica_increment": 0.04473785034334399,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.009665223983102433,
+        "prefill_replica_increment": 0.008039185146246686,
+        "prefill_p95_regression": 0.0037123132337247154
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.049127626618347686,
+        "decode_replica_increment": 0.04832104832104833,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.009995204321159079,
+        "prefill_replica_increment": 0.008747559124367976,
+        "prefill_p95_regression": 0.004535220630929073
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 31,
+      "cold": 10,
+      "warm": 89,
+      "hot": 34,
+      "replica_fraction": 0.5,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 10,
+        "warm": 89,
+        "relative_error": 1.209692120552063,
+        "relative_layer_rms_error": 0.01668490283191204,
+        "conditional_rows": 24,
+        "decode_mass_fraction": 0.00019936066459132508
+      },
+      "train_proxy": {
+        "decode": 0.04290534644249222,
+        "decode_replica_increment": 0.042654717914399454,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.008277914636651396,
+        "prefill_replica_increment": 0.0071819119426953515,
+        "prefill_p95_regression": 0.005863530192464548
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.044317286077132034,
+        "decode_replica_increment": 0.04414985254182857,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.01066918439224962,
+        "prefill_replica_increment": 0.009417921475377566,
+        "prefill_p95_regression": 0.004424789377352209
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 32,
+      "cold": 92,
+      "warm": 95,
+      "hot": 43,
+      "replica_fraction": 1.0,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 92,
+        "warm": 95,
+        "relative_error": 1.0968470573425293,
+        "relative_layer_rms_error": 0.03637028485536575,
+        "conditional_rows": 17,
+        "decode_mass_fraction": 0.00039692082558836047
+      },
+      "train_proxy": {
+        "decode": 0.06975318959273491,
+        "decode_replica_increment": 0.06975318959273491,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.04460821408086835,
+        "prefill_replica_increment": 0.04460821408086835,
+        "prefill_p95_regression": 0.0
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.07079250760684463,
+        "decode_replica_increment": 0.07079250760684463,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.03335470714028377,
+        "prefill_replica_increment": 0.03335470714028377,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 33,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 34,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 35,
+      "cold": 57,
+      "warm": 107,
+      "hot": 122,
+      "replica_fraction": 0.25,
+      "runtime_dispatch": "dynamic",
+      "online_gain_bp": 100,
+      "quality_proxy": {
+        "cold": 57,
+        "warm": 107,
+        "relative_error": 1.073961853981018,
+        "relative_layer_rms_error": 0.06471563875675201,
+        "conditional_rows": 34,
+        "decode_mass_fraction": 0.0005804030267993985
+      },
+      "train_proxy": {
+        "decode": 0.02304408823617199,
+        "decode_replica_increment": 0.023131566380133584,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.009036396690783821,
+        "prefill_replica_increment": 0.004933610579274772,
+        "prefill_p95_regression": 0.0031896437369073613
+      },
+      "enabled": true,
+      "validation_proxy": {
+        "decode": 0.0219918504314478,
+        "decode_replica_increment": 0.022167635252531293,
+        "decode_p95_regression": 0.0,
+        "prefill": 0.004791056694170903,
+        "prefill_replica_increment": 0.0038035152200385225,
+        "prefill_p95_regression": 0.0
+      },
+      "reason": "accepted"
+    },
+    {
+      "layer": 36,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 37,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 38,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 39,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 40,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 41,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 42,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 43,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 44,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 45,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 46,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    },
+    {
+      "layer": 47,
+      "enabled": false,
+      "reason": "no quality-admissible train candidate"
+    }
+  ]
+}
