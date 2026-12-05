@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qwen-global-drop"
+version = "0.3.0"
+description = "Capacity-aware routing for vLLM 0.11.0 Qwen3-MoE prefill experiments"
+requires-python = ">=3.10"
+
+[project.entry-points."vllm.general_plugins"]
+qwen_global_drop = "vllm_global_drop.plugin:register"
+
+[tool.setuptools]
+packages = ["vllm_global_drop"]

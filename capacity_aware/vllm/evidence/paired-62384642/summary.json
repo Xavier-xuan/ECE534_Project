@@ -1,0 +1,41 @@
+{
+  "completed": 8,
+  "requested": 8,
+  "complete": true,
+  "missing": [],
+  "best_observed_protected_or_rank_GED_above_70pct": {
+    "policy": "top4_ed",
+    "gamma": 1.5,
+    "correct": 397,
+    "accuracy_pct": 79.4,
+    "experts_per_observed_token": 3.4087193501998634,
+    "replay_coverage": 1.0,
+    "repeat_prediction_disagreements": 31,
+    "job": "62384642",
+    "host": "nid200361",
+    "repeat_correct": [
+      397,
+      398,
+      404,
+      399,
+      398
+    ],
+    "min_weight": 0.0625,
+    "qps_batch_medians": 413.82845455510136,
+    "qps_all_timed": 273.2685938130364,
+    "first_correct_ge_439": false,
+    "min_repeat_accuracy_pct": 79.4,
+    "all_repeats_above_70pct": true,
+    "speedup_vs_native": 0.7712447592263513,
+    "same_job_host_vs_native": true,
+    "speedup_vs_local_ed": 3.8085408195927526,
+    "same_job_host_vs_local_ed": true,
+    "speedup_vs_fast_local_ed": null,
+    "same_job_host_vs_fast_local_ed": null,
+    "speedup_vs_rank_local_ed": null,
+    "same_job_host_vs_rank_local_ed": null,
+    "replay_max_rank_route_ms": 263.03148813545704,
+    "replay_max_rank_experts_ms": 332.9171197116375,
+    "replay_max_rank_reduce_ms": 394.04022349976003
+  }
+}

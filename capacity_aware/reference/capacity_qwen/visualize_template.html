@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qwen3 容量感知推理 · 实验对比</title>
+  <style>
+    :root { color-scheme: light; --ink: #172b3a; --muted: #526574; --line: #dce4e9; --surface: #f4f7f9; --paper: #fff; --accent: #175e83; --focus: #126696; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    main { max-width: 1240px; margin: 0 auto; padding: 36px 28px 56px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 28px; font-weight: 650; letter-spacing: -.5px; line-height: 1.35; }
+    h2 { font-size: 20px; font-weight: 600; line-height: 1.4; }
+    h3 { font-size: 16px; font-weight: 600; line-height: 1.5; }
+    .eyebrow { color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: .08em; margin-bottom: 8px; }
+    .intro { margin-top: 12px; max-width: 900px; color: var(--muted); }
+    .scope { display: inline-block; margin-top: 15px; padding: 4px 10px; background: var(--surface); color: var(--muted); font-size: 13px; }
+    .control-bar { display: flex; flex-wrap: wrap; gap: 18px 24px; align-items: end; margin-top: 26px; padding: 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+    select, button { font: inherit; color: var(--ink); border: 1px solid #b7c6cf; border-radius: 5px; background: var(--paper); min-height: 39px; padding: 7px 11px; }
+    select { min-width: 190px; max-width: 100%; }
+    button { cursor: pointer; font-size: 14px; }
+    button:hover { background: var(--surface); }
+    button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .control-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px; }
+    .run-line { color: var(--muted); margin-top: 11px; font-size: 13px; overflow-wrap: anywhere; }
+    .status { min-height: 1.65em; font-size: 13px; color: var(--muted); }
+    .chart-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; row-gap: 24px; margin-top: 25px; }
+    figure { margin: 0; min-width: 0; }
+    figcaption { margin-bottom: 7px; color: var(--ink); font-weight: 600; font-size: 15px; }
+    .svg-wrap { min-width: 0; }
+    .svg-wrap svg { display: block; width: 100%; height: auto; max-width: 100%; }
+    .section-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin: 35px 0 12px; padding-top: 25px; border-top: 1px solid var(--line); }
+    .section-head label { min-width: 170px; }
+    .section-head select { min-width: 170px; }
+    .section-note { margin-bottom: 12px; color: var(--muted); font-size: 13px; }
+    .table-scroll { width: 100%; overflow-x: auto; margin-top: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    caption { text-align: left; color: var(--muted); padding: 0 0 8px; white-space: normal; }
+    th, td { padding: 10px 11px; text-align: right; border-bottom: 1px solid var(--line); }
+    thead th { background: var(--surface); font-weight: 600; }
+    th:first-child, td:first-child { text-align: left; }
+    tbody th { font-weight: 600; }
+    .definitions { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 18px; }
+    details + details { margin-top: 16px; }
+    summary { cursor: pointer; font-weight: 600; }
+    dl { display: grid; grid-template-columns: minmax(140px, .28fr) minmax(0, 1fr); gap: 10px 20px; margin: 15px 0 0; }
+    dt { font-weight: 600; }
+    dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+    .limitations { color: var(--muted); margin: 12px 0 0; padding-left: 21px; }
+    .limitations li + li { margin-top: 7px; }
+    .warnings { margin-top: 16px; border-left: 3px solid #b97820; padding: 8px 14px; background: #fff8eb; }
+    .warnings p + p { margin-top: 7px; }
+    .footer { margin-top: 28px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .error { color: #a32626; padding: 16px 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 760px) {
+      main { padding: 24px 16px 36px; }
+      h1 { font-size: 24px; }
+      .chart-grid { grid-template-columns: minmax(0, 1fr); row-gap: 22px; }
+      .control-actions { margin-left: 0; width: 100%; }
+      .section-head { margin-top: 28px; }
+      dl { grid-template-columns: 1fr; gap: 4px; }
+      dd { margin-bottom: 10px; }
+    }
+    @media (max-width: 420px) {
+      .control-bar { gap: 14px; }
+      .control-bar label { width: 100%; }
+      .control-bar select { width: 100%; }
+      .section-head { align-items: stretch; }
+      .section-head label { width: 100%; }
+    }
+    @media print {
+      main { padding: 0; max-width: none; }
+      .control-actions, .status { display: none; }
+      figure, details, .table-scroll { break-inside: avoid; }
+      .chart-grid { column-gap: 15px; row-gap: 15px; }
+      .table-scroll { overflow: visible; }
+      table { font-size: 10px; }
+      th, td { padding: 5px; }
+    }
+  </style>
+</head>
+<body>
+<main id="capacity-report">
+  <header>
+    <p class="eyebrow">CAPACITY-AWARE INFERENCE / QWEN3</p>
+    <h1>容量、速度与输出变化</h1>
+    <p class="intro">在相同输入下比较 TD 与 ED。以同一执行实现的无容量基线衡量速度，以同归一化基线衡量输出变化；同时查看原始路由损失和实际专家执行量。</p>
+    <span class="scope">真实预训练首层 · 单卡 · Prefill</span>
+  </header>
+  <section aria-label="实验条件选择">
+    <div class="control-bar">
+      <label for="mode-select">路由权重约定<select id="mode-select"></select></label>
+      <label for="tokens-select">输入词元数<select id="tokens-select"></select></label>
+      <div class="control-actions"><button id="csv-button" type="button">导出当前条件 CSV</button></div>
+    </div>
+    <p class="run-line" id="run-line"></p>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div id="warnings" class="warnings" hidden></div>
+  </section>
+  <section aria-label="全部容量系数的对比图" class="chart-grid" id="chart-grid"></section>
+  <section aria-labelledby="expert-title">
+    <div class="section-head">
+      <h2 id="expert-title">逐专家负载与选定容量</h2>
+      <label for="gamma-select">容量系数 γ<select id="gamma-select"></select></label>
+    </div>
+    <p class="section-note">此处 γ 只切换下方负载图与明细；上方六图始终显示全部扫参结果。专家 ID 保持一致。</p>
+    <div id="expert-chart" class="svg-wrap"></div>
+    <div class="table-scroll">
+      <table id="detail-table">
+        <caption id="detail-caption"></caption>
+        <thead><tr><th scope="col">方法</th><th scope="col">容量 C</th><th scope="col">峰值负载</th><th scope="col">负载 CV</th><th scope="col">原路由丢弃</th><th scope="col">零专家词元</th><th scope="col">专家 / 词元</th><th scope="col">中位耗时 ms</th><th scope="col">速度比 / 同实现</th><th scope="col">速度比 / 原生</th><th scope="col">L2 / 同模式</th><th scope="col">L2 / 原生</th></tr></thead>
+        <tbody id="detail-body"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="definitions" aria-label="指标说明与实验边界">
+    <details>
+      <summary>如何阅读这些指标</summary>
+      <dl>
+        <dt>实测速度比</dt><dd>基线耗时中位数 ÷ 当前方法耗时中位数。大于 1 表示本次更快，小于 1 表示更慢。“同实现”是 reference 基线；“原生”是 Transformers 原始 forward，含执行实现差异。</dd>
+        <dt>计时波动</dt><dd>耗时图以中位数为中心，阴影显示重复测量样本的第 25–75 百分位（IQR）。IQR 表示这次运行的样本离散程度，不是置信区间，也不能替代独立多次实验。</dd>
+        <dt>输出相对 L2</dt><dd>输出差值的 L2 范数 ÷ 参考输出的 L2 范数。越小越接近参考输出；它是 MoE 分支扰动，不是准确率损失，也不是完整模型质量。</dd>
+        <dt>两种归一化</dt><dd>Qwen 模式沿用原始 top-k 概率和作为分母；paper 模式使用原始 softmax 分数。跨模式比较时，两者各自的“同模式 L2”分母不同；“L2 / 原生”提供共同的 Qwen 输出参照，但也包含归一化尺度变化。</dd>
+        <dt>原路由丢弃率</dt><dd>丢弃的原始 top-k 路由数 ÷ 原始 top-k 路由总数。ED 扩展候选后的候选丢弃率不能与 TD 的此指标混用。</dd>
+        <dt>零专家词元</dt><dd>未保留任何 MoE 专家路由的词元占比。词元仍经过 Transformer 残差路径，并未从序列删除。</dd>
+        <dt>负载与执行量</dt><dd>峰值负载与 CV 描述专家负载分布；专家 / 词元描述平均保留路由数。ED 在单卡上可以激活超过原始 k 个专家，负载更均衡不等于总计算更少。</dd>
+        <dt>速度—误差图</dt><dd>向左表示输出扰动更小，向上表示本次实测更快。图中每个点都对应一个方法和 γ；选择应依据可接受的输出扰动及计时稳定性，不能仅凭一个点宣称最优参数。</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>实验边界与复现信息</summary>
+      <ul class="limitations">
+        <li>这里只计时 router 与 MoE MLP，不包含 embedding、attention 输入准备、完整模型生成或多卡通信。</li>
+        <li>原始峰值负载 ÷ 受限峰值负载只是调度代理，不能当作实测加速比。单卡实验不能复现论文专家并行的 straggler 加速结论。</li>
+        <li>单卡 ED 把全部专家视为本地，专家可能各自收满 C；CV 等于零是这种候选策略的结果，不能单独证明质量改善。</li>
+        <li>本报告没有使用随机模型的 NLL/PPL，也没有将整窗容量竞争下的 teacher-forced loss 当作标准自回归困惑度。完整模型质量仍需有效的独立评测。</li>
+        <li>内存数字若存在，表示整次首层实验的 PyTorch 峰值分配，不能用于推算完整 30B 模型的显存需求。</li>
+      </ul>
+      <dl id="metadata-list"></dl>
+    </details>
+  </section>
+  <p class="footer">图表由本地 JSON 结果生成。页面可离线打开；CSV 导出包含当前归一化与词元数下的全部 γ。</p>
+  <noscript><p class="error">请在浏览器中启用 JavaScript，以选择实验条件和查看图表。</p></noscript>
+</main>
+<script type="application/json" id="report-data">__CAPACITY_DATA__</script>
+<script>
+(function () {
+  'use strict';
+  const byId = (id) => document.getElementById(id);
+  const status = byId('status');
+  let data;
+  try {
+    data = JSON.parse(byId('report-data').textContent);
+    if (!Array.isArray(data.scenarios) || !data.scenarios.length) throw new Error('没有可展示的首层实验条件');
+  } catch (error) {
+    status.className = 'error';
+    status.textContent = '无法读取报告数据：' + error.message;
+    return;
+  }
+  const modes = [...new Set(data.scenarios.map((s) => s.mode))];
+  const modeSelect = byId('mode-select');
+  const tokenSelect = byId('tokens-select');
+  const gammaSelect = byId('gamma-select');
+  const initial = data.scenarios.find((s) => s.mode === 'qwen' && Number(s.tokens) === 4096)
+    || data.scenarios.find((s) => s.mode === 'qwen') || data.scenarios[0];
+  let current = initial;
+  let selectedGamma = 1;
+  let svgSerial = 0;
+  function modeLabel(mode) { return mode === 'qwen' ? 'Qwen · 原始 top-k 归一化' : mode === 'paper' ? 'Paper · 原始 softmax 分数' : String(mode); }
+  function option(value, label) {
+    const node = document.createElement('option');
+    node.value = String(value); node.textContent = String(label); return node;
+  }
+  function fmt(value, decimals = 3) {
+    return typeof value === 'number' && Number.isFinite(value) ? value.toFixed(decimals) : '—';
+  }
+  function closest(values, preferred) {
+    return values.reduce((best, value) => Math.abs(Number(value) - Number(preferred)) < Math.abs(Number(best) - Number(preferred)) ? value : best, values[0]);
+  }
+  function mountSvg(container, source, label) {
+    container.replaceChildren();
+    if (typeof source !== 'string' || source.indexOf('<svg') < 0) {
+      const error = document.createElement('p'); error.className = 'error'; error.textContent = '该图缺少 SVG 数据'; container.append(error); return;
+    }
+    // SVG is generated by the local Matplotlib renderer, not taken from source JSON.
+    container.innerHTML = source.slice(source.indexOf('<svg'));
+    const svg = container.querySelector('svg');
+    if (svg) {
+      // Matplotlib repeats group / glyph IDs across figures; namespace every
+      // inline figure so its clipping paths and glyph references remain local.
+      const prefix = 'capacity-svg-' + (++svgSerial) + '-';
+      const idMap = new Map();
+      for (const node of svg.querySelectorAll('[id]')) {
+        const oldId = node.id; idMap.set(oldId, prefix + oldId); node.id = prefix + oldId;
+      }
+      for (const node of [svg, ...svg.querySelectorAll('*')]) {
+        for (const attr of [...node.attributes]) {
+          let value = attr.value;
+          if (value.startsWith('#') && idMap.has(value.slice(1))) value = '#' + idMap.get(value.slice(1));
+          value = value.replace(/url\(#([^)]+)\)/g, (match, id) => idMap.has(id) ? 'url(#' + idMap.get(id) + ')' : match);
+          if (value !== attr.value) node.setAttributeNS(attr.namespaceURI, attr.name, value);
+        }
+      }
+      svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label);
+    }
+  }
+  function renderPlots() {
+    const grid = byId('chart-grid'); grid.replaceChildren();
+    for (const plot of current.plots || []) {
+      const figure = document.createElement('figure');
+      const caption = document.createElement('figcaption'); caption.textContent = plot.title;
+      const drawing = document.createElement('div'); drawing.className = 'svg-wrap';
+      mountSvg(drawing, plot.svg, plot.title);
+      figure.append(caption, drawing); grid.append(figure);
+    }
+  }
+  function renderDetails(announce) {
+    const details = current.gamma_details || [];
+    const detail = details.find((item) => Number(item.gamma) === Number(gammaSelect.value));
+    if (!detail) {
+      byId('expert-chart').replaceChildren(); byId('detail-body').replaceChildren();
+      byId('detail-caption').textContent = '当前条件没有容量明细'; return;
+    }
+    selectedGamma = Number(detail.gamma);
+    mountSvg(byId('expert-chart'), detail.svg, 'γ=' + detail.gamma + ' 的逐专家负载：原始基线、TD 与 ED');
+    const body = byId('detail-body'); body.replaceChildren();
+    const fields = [
+      ['capacity', 0], ['max_load', 0], ['cv_load', 3], ['original_drop_pct', 2, '%'],
+      ['zero_pct', 2, '%'], ['mean_experts', 2], ['median_ms', 3],
+      ['speedup_reference', 3, '×'], ['speedup_native', 3, '×'], ['l2_mode', 4], ['l2_qwen', 4]
+    ];
+    for (const row of detail.rows || []) {
+      const tr = document.createElement('tr');
+      const method = document.createElement('th'); method.scope = 'row'; method.textContent = row.method; tr.append(method);
+      for (const [field, decimals, suffix] of fields) {
+        const td = document.createElement('td');
+        td.textContent = fmt(row[field], decimals) + (typeof row[field] === 'number' && Number.isFinite(row[field]) ? suffix || '' : ''); tr.append(td);
+      }
+      body.append(tr);
+    }
+    byId('detail-caption').textContent = '选定 γ=' + detail.gamma + ' · ' + current.tokens + ' tokens · ' + current.mode + ' 归一化';
+    if (announce) status.textContent = '已更新 γ=' + detail.gamma + ' 的专家负载与明细。';
+  }
+  function renderMetadata() {
+    const m = current.metadata || {};
+    byId('run-line').textContent = [m.gpu, m.dtype, String(current.tokens) + ' tokens', 'warmup ' + (m.warmup ?? '—'), '每种策略测量 ' + (m.repeats ?? '—') + ' 次'].filter(Boolean).join(' · ');
+    const items = [['模型', m.model], ['Checkpoint commit', m.revision], ['文本 SHA256', m.text_sha256], ['记录时间（UTC）', m.timestamp_utc], ['PyTorch 峰值显存分配', Number.isFinite(m.peak_allocated_gib) ? fmt(m.peak_allocated_gib, 2) + ' GiB' : null]];
+    const list = byId('metadata-list'); list.replaceChildren();
+    for (const [name, value] of items) {
+      if (value === null || value === undefined) continue;
+      const term = document.createElement('dt'); term.textContent = name;
+      const definition = document.createElement('dd'); definition.textContent = String(value); list.append(term, definition);
+    }
+  }
+  function renderScenario(announce) {
+    current = data.scenarios.find((s) => s.mode === modeSelect.value && Number(s.tokens) === Number(tokenSelect.value)) || initial;
+    renderPlots(); renderMetadata();
+    const gammas = (current.gamma_details || []).map((item) => Number(item.gamma));
+    gammaSelect.replaceChildren(...gammas.map((g) => option(g, g)));
+    if (gammas.length) gammaSelect.value = String(closest(gammas, selectedGamma));
+    gammaSelect.disabled = !gammas.length;
+    renderDetails(false);
+    if (announce) status.textContent = '已显示 ' + current.mode + ' 归一化、' + current.tokens + ' tokens 的全部扫参。';
+  }
+  function renderTokens(preferred, announce) {
+    const tokens = [...new Set(data.scenarios.filter((s) => s.mode === modeSelect.value).map((s) => Number(s.tokens)))].sort((a, b) => a - b);
+    tokenSelect.replaceChildren(...tokens.map((t) => option(t, t + ' tokens')));
+    tokenSelect.value = String(closest(tokens, preferred)); renderScenario(announce);
+  }
+  modeSelect.replaceChildren(...modes.map((m) => option(m, modeLabel(m))));
+  modeSelect.value = initial.mode;
+  modeSelect.addEventListener('change', () => renderTokens(Number(tokenSelect.value), true));
+  tokenSelect.addEventListener('change', () => renderScenario(true));
+  gammaSelect.addEventListener('change', () => renderDetails(true));
+  byId('csv-button').addEventListener('click', () => {
+    const fields = ['mode', 'tokens', 'method', 'gamma', 'capacity', 'max_load', 'cv_load', 'original_drop_pct', 'zero_pct', 'mean_experts', 'median_ms', 'q25_ms', 'q75_ms', 'speedup_reference', 'speedup_native', 'l2_mode', 'l2_qwen', 'kept_routes', 'added_routes', 'max_load_ratio_proxy'];
+    const escape = (value) => {
+      let text = value === null || value === undefined ? '' : String(value);
+      if (typeof value === 'string' && /^[=+@\-]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const rows = (current.rows || []).map((row) => ({...row, mode: current.mode, tokens: current.tokens}));
+    const csv = '\ufeff' + [fields, ...rows.map((row) => fields.map((field) => row[field]))].map((line) => line.map(escape).join(',')).join('\r\n') + '\r\n';
+    const url = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8;'}));
+    const link = document.createElement('a'); link.href = url; link.download = 'capacity-' + current.mode + '-' + current.tokens + '.csv';
+    document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = '已导出当前条件下全部 γ 的 CSV。';
+  });
+  const warnings = byId('warnings');
+  for (const warning of data.warnings || []) {
+    const line = document.createElement('p'); line.textContent = String(warning); warnings.append(line);
+  }
+  warnings.hidden = !warnings.childElementCount;
+  renderTokens(initial.tokens, false);
+}());
+</script>
+</body>
+</html>

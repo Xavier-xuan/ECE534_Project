@@ -1,0 +1,131 @@
+{
+  "plugin_sha256": "a252425df31acb37938484a0c1c4e27c40ab515d0f5efbc75829ec5ff318e5e3",
+  "script_hashes": {
+    "run_obqa.py": "46430c3acc0cbcb25e990d1c4b33111e9b934eca9314a562c3c69c577151d307",
+    "quality_report.py": "431889e2c34e0b02168434efa2eca9a416a35530d5d670e3a9b59d72ec4b30e2",
+    "quality.sh": "01a8f25415610ba1e94de8af93e4784df561450ab6720bed86bb1b6b465756da",
+    "native_obqa.py": "a6d6ff7508d1c57712a8e03174e2147416862914630063733c6ad29a8bbd5183",
+    "ep_openbookqa.py": "4d12065387c1264bda6d3b8e2bea54d5d73b61e3528f100dda3a05d3ee348a06",
+    "openbookqa_data.py": "a7f47e9c623a98981fe3011a0b6980de00c895926479a6a417df283ba98304bf"
+  },
+  "cases": [
+    [
+      "rank_ed",
+      0.5,
+      1,
+      0.0625
+    ],
+    [
+      "rank_ed",
+      1.0,
+      1,
+      0.0625
+    ],
+    [
+      "rank_ed",
+      1.5,
+      1,
+      0.0625
+    ],
+    [
+      "rank_ed",
+      2.0,
+      1,
+      0.0625
+    ],
+    [
+      "final_ed",
+      0.5,
+      1,
+      0.0625
+    ],
+    [
+      "final_ed",
+      1.0,
+      1,
+      0.0625
+    ],
+    [
+      "final_ed",
+      1.5,
+      1,
+      0.0625
+    ],
+    [
+      "final_ed",
+      2.0,
+      1,
+      0.0625
+    ],
+    [
+      "top4_ed",
+      0.5,
+      1,
+      0.0625
+    ],
+    [
+      "top4_ed",
+      1.0,
+      1,
+      0.0625
+    ],
+    [
+      "top4_ed",
+      1.5,
+      1,
+      0.0625
+    ],
+    [
+      "top4_ed",
+      2.0,
+      1,
+      0.0625
+    ],
+    [
+      "top4_final_ed",
+      0.5,
+      1,
+      0.0625
+    ],
+    [
+      "top4_final_ed",
+      1.0,
+      1,
+      0.0625
+    ],
+    [
+      "top4_final_ed",
+      1.5,
+      1,
+      0.0625
+    ],
+    [
+      "top4_final_ed",
+      2.0,
+      1,
+      0.0625
+    ],
+    [
+      "local_ed",
+      2.0,
+      1,
+      0.0
+    ],
+    [
+      "native",
+      1.0,
+      1,
+      0.0
+    ],
+    [
+      "native_k4",
+      1.0,
+      1,
+      0.0
+    ]
+  ],
+  "min_correct": 439,
+  "batch_size": 64,
+  "warmup": 5,
+  "repeats": 5
+}

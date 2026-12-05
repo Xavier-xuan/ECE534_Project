@@ -1,0 +1,29 @@
+[
+  {
+    "id": "explanation_zh",
+    "messages": [
+      {"role": "system", "content": "你是一位耐心、准确的中文助手。回答要简洁，遇到不确定的信息请明确说明。"},
+      {"role": "user", "content": "请给一位刚学习深度学习的同学解释：什么是混合专家模型（MoE）？为什么每个词元只激活少量专家，却仍然需要存储所有专家的权重？请用一个生活中的类比说明，控制在200字以内。"}
+    ]
+  },
+  {
+    "id": "reasoning_zh",
+    "messages": [
+      {"role": "user", "content": "我有三个装球的盒子，标签分别是‘只有红球’、‘只有蓝球’和‘红蓝混合’，但三个标签全部贴错。每盒都有球，混合盒两种颜色都有。只允许从一个盒子抽一个球并查看颜色，怎样确定三个盒子的真实内容？请说明选择哪个盒子，以及抽到红球和蓝球时各如何推理。"}
+    ]
+  },
+  {
+    "id": "coding_en",
+    "messages": [
+      {"role": "user", "content": "Write a Python function first_unique_index(text: str) -> int that returns the index of the first character occurring exactly once, or -1 when no such character exists. Use O(n) expected time and explain the space complexity. Include examples for an empty string, 'leetcode', and 'aabb'. Do not use an external library."}
+    ]
+  },
+  {
+    "id": "multi_turn_zh",
+    "messages": [
+      {"role": "user", "content": "我想写一个实验报告，比较两种推理算法的速度和回答质量。请先列出两个最重要的比较原则。"},
+      {"role": "assistant", "content": "第一，控制变量：固定模型权重、硬件、输入和生成设置。第二，分别衡量效率与质量：记录实测耗时，同时使用任务正确率或盲评检查回答，不能只凭速度判断好坏。"},
+      {"role": "user", "content": "现在两种算法分别生成100个和160个词元，总耗时都是10秒。我能说后者快60%吗？请结合你的两个原则解释，并给出一个更公平的后续实验设计。"}
+    ]
+  }
+]
