@@ -1,0 +1,15 @@
+{
+  "model": {
+    "config.json": "2850ddb3bf7aecad20b611e2d44f3077fc8193f4827c93beddd4c02ad63c2297",
+    "model.safetensors.index.json": "df0d481ec595c55a0ba58426d517390c6214a566ec4ff1c8fc4bbce9f57b3c24"
+  },
+  "qa_sha256": "bdde27f3721ff4cfaea11f1ab2f60ba1c6be312c5f50cd261497342dc642126f",
+  "sharegpt_sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4",
+  "files": {
+    "test_short.jsonl": "250161aa9168f63cd7f97522fcaae1283a52e44aeb3c6c3e47b35ddfa47ba747",
+    "test_long.jsonl": "0992f7c9af0a5920bf63b6b41a256fa2242e82e558ad4f209ed3f17c82177a89",
+    "validation_mixed.jsonl": "2b52754930d5c3a4ec69d5ba4efdafbc1ae3ac773a992985f817991b4e62f4a2"
+  },
+  "archived_policy_sha256": "8b531812f2e725cf21ab0e4c129790af593f2e219c1148275cfbbbfbbe7e261e",
+  "released_policy_sha256": "08d3c910fc2127a337e592b54b58120e5f9d0cbf2a8c9f116e660ca648eb7134"
+}
