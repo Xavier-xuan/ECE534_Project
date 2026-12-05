@@ -6,6 +6,10 @@ Results and findings: `docs/baseline.md`; proposals: `docs/proposals.md`;
 implemented optimizations and their comparison against vLLM and SGLang:
 `docs/optimizations.md`; related work: `docs/survey.md`.
 
+The [capacity-aware routing experiments](capacity_aware/README.md) include
+Local ED, global routing with protected assignments, and a reproducible
+four-GPU OpenBookQA comparison in a separate vLLM 0.11.0 environment.
+
 ## Layout
 - `env.sh` — `source env.sh vllm|sglang`: HF_HOME, NCCL OFI plugin, node-local
   compile caches, tuned fused_moe configs, venv

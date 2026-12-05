@@ -1,0 +1,3 @@
+gamma,measured,requested,fastest_capacity_policy,fastest_capacity_qps,best_GED_above_70_policy,best_GED_above_70_qps,best_GED_min_accuracy_pct
+1.0,3,3,top4_ed,229.4196085850285,top4_final_ed,141.28282582568482,72.6
+1.5,3,3,top4_ed,273.2685938130364,top4_ed,273.2685938130364,79.4

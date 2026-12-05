@@ -1,0 +1,12 @@
+混合专家模型会根据每个词元的内容选择少量专家参与计算。不同专家收到的词元数量并不相同，因此并行推理可能需要等待负载最高的专家。容量约束通过限制每个专家的路由数量来改变这种分布。
+科学实验需要固定输入、记录软件版本、重复测量并区分理论预测和观测结果。任何性能结论都应该说明硬件、数据规模和实现条件。
+请考虑一个由多个计算节点组成的系统。如果其中一个节点处理了过多请求，即使其他节点已经完成任务，整体计算仍可能等待。调度策略需要同时考虑任务质量和资源利用率。
+The mixture of experts architecture routes each token to a small subset of neural networks. Expert parallel inference can be limited by the most heavily loaded device. A capacity constraint bounds token assignments while preserving the residual stream.
+Reliable measurements use identical inputs and explicit synchronization. A smaller maximum expert load is a scheduling indicator, whereas measured wall time includes routing, kernel launches, memory traffic, and computation.
+Consider a multilingual document containing mathematics, Python programming, weather observations, and a short story. Different token types may activate different experts. The goal of this experiment is to inspect routing rather than assume that experts receive uniform workloads.
+def fibonacci(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+矩阵乘法的运算量与矩阵尺寸相关，但实际执行时间还取决于硬件吞吐、访存和并行度。把单卡顺序执行的耗时解释成多卡等待时间会导致错误的结论。
