@@ -37,11 +37,13 @@ def main():
     p.add_argument("--url", default="http://localhost:8000")
     p.add_argument("--model", default="Qwen/Qwen3-30B-A3B")
     p.add_argument("-n", type=int, default=100)
+    p.add_argument("--workers", type=int, default=32,
+                   help="concurrent requests (sets the batch the server sees)")
     args = p.parse_args()
 
     df = pd.read_parquet(args.data).head(args.n)
     gold = [a.split("####")[-1].strip().replace(",", "") for a in df.answer]
-    with cf.ThreadPoolExecutor(32) as ex:
+    with cf.ThreadPoolExecutor(args.workers) as ex:
         replies = list(ex.map(lambda q: ask(args.url, args.model, q),
                               df.question))
     correct = 0

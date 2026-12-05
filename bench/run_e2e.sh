@@ -5,6 +5,9 @@
 #     mode:     time  (default) warmup + <reps> timed runs, results JSON
 #               stats one run with the expert-load recorder, counts .npz
 #               profile torch-profiler traces of the first 80 steps of a run
+# QUALITY=1 (time mode): after the timed runs, on the same server, GSM8K
+# (all 1319 test questions) and OpenBookQA (500 validation questions) with
+# 64 concurrent requests per GPU, so the routing sees a loaded batch.
 # FRAMEWORK=vllm (default) or sglang picks slurm/serve_<framework>.sh; the
 # benchmark client is always vllm bench serve. ATTN_TP / ALL2ALL pick the EP
 # strategy (see the serve scripts); all other serving parameters are defaults.
@@ -86,5 +89,14 @@ else
       attn_tp="${ATTN_TP:-1}" all2all="${ALL2ALL:-default}" \
       > "$OUT/bench_run${r}.log" 2>&1
   done
+  if [ "${QUALITY:-0}" = 1 ]; then
+    python "$PROJ/bench/gsm8k_check.py" --data "$PROJ/data/gsm8k/main/test-00000-of-00001.parquet" \
+      -n 1319 --workers $((64 * NGPU)) > "$OUT/gsm8k.log" 2>&1 || echo "gsm8k failed"
+    python "$PROJ/cold_to_warm/tools/evaluate_openbookqa.py" --base-url http://localhost:8000 \
+      --model "$MODEL" --mode "$(basename "$(dirname "$(dirname "$(dirname "$OUT")")")")" \
+      --dataset "$PROJ/data/openbookqa/validation.jsonl" --workers $((64 * NGPU)) \
+      --timeout 600 --output-prefix "$OUT/obqa" > "$OUT/obqa.log" 2>&1 || echo "obqa failed"
+    rm -f "$OUT/obqa.questions.jsonl"  # resume journal; obqa.csv has every answer
+  fi
 fi
 echo "done: $OUT"

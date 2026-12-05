@@ -9,6 +9,9 @@ Loaded in every vLLM process. Does nothing visible unless one of these is set:
       dev endpoint POST /collective_rpc (needs VLLM_SERVER_DEV_MODE=1) with
       method rc_start / rc_stop / rc_dump(path). RC_RECORD_MAX_STEPS sets the
       buffer length (default 4096 steps).
+  MOE_CWH_POLICY / MOE_GED_GAMMA
+      Cold-to-warm replication and capacity-aware (GED) routing, see
+      routing_control/combined.py.
 
 The recorder hooks the modular kernel's prepare step, which returns the
 topk_ids all-gathered across DP ranks, so every rank records the global load
@@ -34,6 +37,8 @@ def register() -> None:
         return
     _registered = True
     _register_strategies()
+    from routing_control.combined import patch_weight_loading
+    patch_weight_loading()
     _patch_load_model()
     if os.environ.get("RC_RECORD", "0") == "1":
         _patch_prepare()
@@ -139,6 +144,8 @@ def _tag_moe_layers(model: torch.nn.Module) -> None:
     runners = [m for m in model.modules() if isinstance(m, MoERunner)]
     if not runners:
         return
+    from routing_control.combined import install
+    install(model, logger)
     num_experts = 0
     num_kernels = 0
     for m in runners:

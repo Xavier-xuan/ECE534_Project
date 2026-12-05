@@ -1,0 +1,16 @@
+{
+  "mode": "smoke",
+  "dataset": "OpenBookQA validation",
+  "questions": 500,
+  "correct": 254,
+  "accuracy_pct": 50.8,
+  "error_count": 0,
+  "evaluation_definition": "same fixed A/B/C/D prompt; allowed_token_ids and max_tokens=1",
+  "letter_token_ids": [
+    362,
+    425,
+    356,
+    422
+  ],
+  "not_a_throughput_benchmark": true
+}
