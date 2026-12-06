@@ -144,6 +144,9 @@ def _tag_moe_layers(model: torch.nn.Module) -> None:
     runners = [m for m in model.modules() if isinstance(m, MoERunner)]
     if not runners:
         return
+    if os.environ.get("MOE_CWH_EXPERIMENT") == "1":
+        from routing_control.cwh_capture import configure_cwh_experiment
+        configure_cwh_experiment(runners)
     from routing_control.combined import install
     install(model, logger)
     num_experts = 0

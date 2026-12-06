@@ -1,5 +1,49 @@
 # Fixed-budget expert replication in vLLM
 
+## Per-run calibration in Combined (vLLM 0.32)
+
+The existing Combined sweep entry point calibrates every timed repeat of
+`native_cwh`, `kernel_cwh`, and `combined_g*`. The `vllm`, `kernel`, and
+`kernel_ged_g*` arms still use the team benchmark, same flags and result paths.
+From an existing Slurm allocation, point it at the Combined checkout and its
+vLLM environment:
+
+```bash
+export CWH_PROJECT_ROOT="$PWD"
+VARIANTS="kernel_ged_g1.5 combined_g1.5" REPS=2 QUALITY=1 bash slurm/combined_sweep.sbatch
+```
+
+`DATASET` can override the custom JSONL. Keep `NUM_PROMPTS` timed prompts at
+the front and at least `2 * CWH_CALIBRATION_PROMPTS` distinct, unused prompts
+after them (the calibration default is 16 prompts per GPU per split).
+An optional `CWH_ENV_FILE` can point to your serving environment setup, and
+`CWH_MODEL` overrides the checkpoint in the bundled environment.
+
+Each repeat starts an untimed CWH-off calibration server in eager mode:
+Native for `native_cwh`, Kernel for `kernel_cwh`, and Kernel + GED for
+`combined_g*`. It captures source-local logits and Top-8 routing and checks
+the actual linear EP map. The fitter uses native Top-8 for the first two
+variants and the unchanged GED reference for Combined. A new layer rule
+must pass the train and holdout gates.
+A fresh treatment server then loads that repeat's policy and performs the
+ordinary warm-up, timed benchmark and optional QA. The runner checks the
+policy fingerprint before and after timing and records it in the result.
+The output under
+`results/combined_calibrated/` contains the inputs, policy, calibration
+elapsed time, serving logs and the benchmark/QA results. Calibrated EP4,
+EP8 and EP16 policies use their own placements. The cold-mass threshold is
+a screening proxy, so use paired QA to evaluate actual accuracy.
+
+The CWH runner uses separate API/RPC ports and a CWH-specific compile cache.
+For load diagnostics use `CWH_MONITOR_PROMPTS` or
+`CWH_MONITOR_DURING_TIME=1` only on diagnostic CWH runs. Use the default
+uninstrumented runs for headline throughput. The recorder has a bounded step
+buffer; omit its last bucket if the buffer reached capacity.
+`CWH_GED_DIAGNOSTICS=1` optionally exports an aggregate CWH-off replay report
+for GED readers. It contains kept calls, rank loads, and zero-capacity counts,
+with no request text or logits. It uses the existing calibration samples and
+does not launch any additional GPU workloads.
+
 I built CWH for Qwen3-30B-A3B. CWH sends work from a cold expert to a warm expert and uses the cold expert's weight slot for a copy of a hot expert on another GPU. The model still uses 128 physical expert slots per layer. This release keeps the V4.6 serving code and its policy for 19 of the 48 MoE layers.
 
 At model load, the hot weights are placed in both slots. During inference, the fused Triton kernel reads the router logits, selects the top eight logical experts, and writes the final physical IDs and routing weights in one launch. It maps a cold ID to the warm ID and can send a hot assignment to the copy. The router projection, expert matrix multiplication, and GPU communication use the existing vLLM path.

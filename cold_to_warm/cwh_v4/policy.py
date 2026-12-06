@@ -10,6 +10,10 @@ EXPERT_NAME = re.compile(
 
 def read_policy(path):
     obj = json.loads(Path(path).read_text())
+    ep_size = obj.get('target_ep_size', 4)
+    if type(ep_size) is not int or ep_size not in (4, 8, 16):
+        raise ValueError('Expected target_ep_size to be 4, 8, or 16')
+    slots = 128 // ep_size
     result = {}
     for entry in obj['layers']:
         cfg = dict(entry)
@@ -17,11 +21,16 @@ def read_policy(path):
         if l in result or not 0 <= l < 48:
             raise ValueError('Need each layer 0..47 exactly once')
         cfg['enabled'] = bool(cfg.get('enabled', True))
+        if 'target_ep_size' in obj:
+            cfg['target_ep_size'] = ep_size
+        if 'gamma' in obj and 'min_weight' in obj:
+            gamma = None if obj['gamma'] is None else float(obj['gamma'])
+            cfg['calibrated_ged'] = (gamma, float(obj['min_weight']))
         if cfg['enabled']:
             c, w, h = (int(cfg[k]) for k in ('cold', 'warm', 'hot'))
             if not all(0 <= x < 128 for x in (c, w, h)) or len({c, w, h}) != 3:
                 raise ValueError(f'Invalid distinct C/W/H at layer {l}')
-            if c // 32 == h // 32:
+            if c // slots == h // slots:
                 raise ValueError('H replica must reside on a different GPU')
             # W may be on ANY GPU, including the C owner. This avoids forcing
             # C traffic onto an unrelated third GPU.

@@ -6,10 +6,12 @@
 # Optional env: VARIANTS, REPS. Results: results/combined/<variant>/vllm/ngpu<N>/natural
 #   vllm       vLLM baseline
 #   kernel     rewritten MoE kernels (MOE_EP_*; same flags as compare_sweep "optimized")
-#   kernel_cwh kernel + cold-to-warm replication (cold_to_warm/policies/qwen3_v46.json)
+#   native_cwh vLLM + cold-to-warm replication
+#   kernel_cwh kernel + cold-to-warm replication
 #   kernel_ged_g<gamma>  kernel + GED top4_ed with capacity factor gamma
 #   combined_g<gamma>    kernel + CWH + GED
 # CWH and GED: routing_control/combined.py.
+# Each CWH variant uses the dedicated per-repeat calibration runner.
 #SBATCH -A m4431_g
 #SBATCH -C gpu&hbm40g
 #SBATCH -q regular
@@ -22,21 +24,38 @@
 set -euo pipefail
 PROJ=/pscratch/sd/x/xuanyu/moe_imbalance
 KERNEL="MOE_EP_LOCAL_ACTIVATION=1 MOE_EP_LOCAL_ALIGN=1 MOE_EP_PERSISTENT_GEMM=1 MOE_EP_FUSED_DECODE_ACTIVATION=1"
-CWH="MOE_CWH_POLICY=$PROJ/cold_to_warm/policies/qwen3_v46.json"
+variants=${VARIANTS:-vllm kernel kernel_cwh kernel_ged_g1.5 combined_g1.5 kernel_ged_g3 combined_g3}
+calibrated_cwh() { [[ $1 == native_cwh || $1 == kernel_cwh || $1 == combined_g* ]]; }
 
-"$PROJ/slurm/compile_cache.sh" restore
-for v in ${VARIANTS:-vllm kernel kernel_cwh kernel_ged_g1.5 combined_g1.5 kernel_ged_g3 combined_g3}; do
+legacy=0
+for v in $variants; do
+  if ! calibrated_cwh "$v"; then legacy=1; break; fi
+done
+if [ "$legacy" = 1 ]; then "$PROJ/slurm/compile_cache.sh" restore; fi
+for v in $variants; do
   echo "##### $(date +%T) variant=$v"
+  if calibrated_cwh "$v"; then
+    cwh_checkout="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+    case $v in
+      native_cwh) flags="" ;;
+      kernel_cwh) flags="$KERNEL" ;;
+      combined_g*) flags="$KERNEL MOE_GED_GAMMA=${v#combined_g}" ;;
+    esac
+    # shellcheck disable=SC2086
+    env -u MOE_GED_GAMMA -u MOE_EP_LOCAL_ACTIVATION -u MOE_EP_LOCAL_ALIGN \
+      -u MOE_EP_PERSISTENT_GEMM -u MOE_EP_FUSED_DECODE_ACTIVATION \
+      $flags QUALITY=${QUALITY:-1} \
+      bash "$cwh_checkout/cold_to_warm/run_calibrated_cwh.sh" "$v" "${REPS:-2}"
+    continue
+  fi
   case $v in
     vllm) flags="" ;;
     kernel) flags="$KERNEL" ;;
-    kernel_cwh) flags="$KERNEL $CWH" ;;
     kernel_ged_g*) flags="$KERNEL MOE_GED_GAMMA=${v#kernel_ged_g}" ;;
-    combined_g*) flags="$KERNEL $CWH MOE_GED_GAMMA=${v#combined_g}" ;;
     *) echo "unknown variant $v"; exit 1 ;;
   esac
   # shellcheck disable=SC2086  # flags are NAME=value words
   env $flags RESULTS_ROOT=$PROJ/results/combined/$v FRAMEWORK=vllm QUALITY=1 \
     "$PROJ/bench/run_e2e.sh" natural time "${REPS:-2}" || echo "FAILED: $v"
 done
-"$PROJ/slurm/compile_cache.sh" save
+if [ "$legacy" = 1 ]; then "$PROJ/slurm/compile_cache.sh" save; fi
