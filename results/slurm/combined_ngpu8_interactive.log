@@ -1,0 +1,4 @@
+compile cache: restored 329M on 2 node(s)
+##### 15:44:02 variant=combined_g1.5
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/combined/combined_g1.5/vllm/ngpu8/natural
+compile cache: saved 369M
