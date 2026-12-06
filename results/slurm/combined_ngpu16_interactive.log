@@ -1,5 +1,2 @@
 compile cache: restored 372M on 4 node(s)
-##### 15:53:49 variant=combined_g1.5
-server died, see /pscratch/sd/x/xuanyu/moe_imbalance/results/combined/combined_g1.5/vllm/ngpu16/natural/server_time.log
-FAILED: combined_g1.5
-compile cache: saved 369M
+done: /pscratch/sd/x/xuanyu/moe_imbalance/results/combined/combined_g1.5/vllm/ngpu16/natural
