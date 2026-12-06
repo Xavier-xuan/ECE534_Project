@@ -107,7 +107,7 @@ def staged_inputs(args):
     return folder, qa_name, hashes
 
 
-def run_unit(args, folder, qa_name, digest, repeat, test, arm):
+def run_unit(args, folder, qa_name, digest, repeat, test, arm, policy=None):
     out = args.run / "units" / f"rep_{repeat}" / arm / test
     complete = out / "COMPLETE.json"
     identity = spec_hash([digest, repeat, test, arm])
@@ -119,17 +119,26 @@ def run_unit(args, folder, qa_name, digest, repeat, test, arm):
     attempt = out / "attempts" / uuid4().hex[:12]
     attempt.mkdir(parents=True)
     mode, backend, fraction, slots = ARMS[arm]
-    policy = folder / "policy.json"
+    policy = policy or folder / "policy.json"
     params = SimpleNamespace(out=attempt, model=args.model, port=fresh_port(), legacy_policy=policy,
                              concurrency=args.concurrency, deadline=args.deadline)
     server = ManagedServer(params, arm, mode, backend, fraction, policy=policy)
+    monitor = server.target / "enable_cwh_monitor"
+    monitor_requests = getattr(args, "monitor_requests", 0)
+    monitor_during_time = getattr(args, "monitor_during_time", False)
+    monitor_cwh = (monitor_requests or monitor_during_time) and test != "quality" \
+        and mode in ("ratio", "fused_cw", "fused_ratio")
+    if monitor_cwh:
+        server.env.update(CWH_MONITOR_DIR=str(attempt / "monitor"),
+                          CWH_MONITOR_MARKER=str(monitor))
     prefix = server.target / "result"
     allocation = {
         "job": os.getenv("SLURM_JOB_ID"),
         "node": os.getenv("SLURMD_NODENAME") or os.getenv("CWH_BENCH_NODE") or os.uname().nodename,
         "session": args.session.name,
     }
-    state = {"identity": identity, "allocation": allocation, "started_epoch": time.time()}
+    state = {"identity": identity, "allocation": allocation, "started_epoch": time.time(),
+             "policy_sha256": sha(policy) if mode in ("ratio", "fused_cw", "fused_ratio") else None}
     atomic_json(attempt / "state.json", {**state, "status": "RUNNING"})
     url = f"http://127.0.0.1:{params.port}"
     cmd = [sys.executable, TOOLS / ("evaluate_openbookqa.py" if test == "quality" else "benchmark_stream.py"),
@@ -143,12 +152,21 @@ def run_unit(args, folder, qa_name, digest, repeat, test, arm):
                 "--warmup-tokens", tokens, "--warmup-ragged", "--limit", requests]
         if arm in ("eplb0", "eplb4"):
             cmd += ["--eplb-server-log", server.target / "server.log"]
+        if monitor_cwh and monitor_during_time:
+            cmd += ["--trace-marker", monitor]
     try:
         with server:
             if arm in ("v3_static", "fusion_cw", "fusion_static"):
                 verify_layout(server.target / "weight_audits", policy, arm)
             child(cmd, args.deadline, attempt / "client.log", monitor=server.p)
             unit_complete(prefix, arm, test, repeat, args.concurrency, requests, tokens)
+            if monitor_cwh and monitor_requests:
+                child([sys.executable, TOOLS / "benchmark_stream.py", "--mode", "cwh_monitor",
+                       "--base-url", url, "--workload", folder / "validation_mixed.jsonl",
+                       "--concurrency", args.concurrency, "--output-tokens", 64,
+                       "--limit", monitor_requests, "--warmup-rounds", 0,
+                       "--trace-marker", monitor, "--output-prefix", attempt / "monitor_requests"],
+                      args.deadline, attempt / "monitor.log", monitor=server.p)
             files = {}
             for ext in ("json", "csv"):
                 name = f"result.{ext}"
@@ -197,9 +215,17 @@ def main():
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--minutes", type=int, default=230)
     parser.add_argument("--reference-inputs", action="store_true", help="Require the archived input hashes")
+    parser.add_argument("--static-policy", action="store_true", help="Use the frozen --policy as supplied")
+    parser.add_argument("--monitor-requests", type=int, default=0,
+                        help="Extra untimed requests per CWH server for expert-load sampling")
+    parser.add_argument("--monitor-during-time", action="store_true",
+                        help="Sample CWH layers during timed traffic for diagnostic runs")
     args = parser.parse_args()
+    args.calibrate = not (args.static_policy or args.reference_inputs)
     if min(args.repeats, args.minutes) < 1 or not 1 <= args.concurrency <= 64:
         parser.error("Positive repeat and time counts, and concurrency in 1..64, are required.")
+    if not 0 <= args.monitor_requests <= 32:
+        parser.error("--monitor-requests must be in 0..32")
     if args.command == "plan":
         for repeat, test, arm in schedule(args.suite, args.repeats):
             print(repeat, test, arm, *configuration(test), sep="\t")
@@ -268,6 +294,8 @@ def run(args):
         shard_bytes = {name: (args.model / name).stat().st_size for name in sorted(set(index.values()))}
         code_paths = sorted(TOOLS.glob("*.py")) + sorted((ROOT / "cwh_v4").glob("*.py"))
         spec = dict(suite=args.suite, repeats=args.repeats, concurrency=args.concurrency,
+                    calibrate_policy=args.calibrate, monitor_requests=args.monitor_requests,
+                    monitor_during_time=args.monitor_during_time,
                     inputs=hashes, model=model, tokenizer=tokenizer, shard_bytes=shard_bytes, source_sha256=source,
                     code={str(p.relative_to(ROOT)): sha(p) for p in code_paths},
                     versions={k: env[k] for k in ("python", "torch", "cuda", "vllm", "triton", "transformers")},
@@ -282,8 +310,15 @@ def run(args):
         verify_live(args.run, args.model, folder / "policy.json", folder / "validation_mixed.jsonl",
                     args.deadline, digest)
         units = list(schedule(args.suite, args.repeats))
+        fitted = {}
         for repeat, test, arm in units:
-            run_unit(args, folder, qa_name, digest, repeat, test, arm)
+            policy = None
+            if args.calibrate and arm in ("v3_static", "fusion_cw", "fusion_static"):
+                if repeat not in fitted:
+                    from fit_native_policy import calibrated_policy
+                    fitted[repeat] = calibrated_policy(args, folder, repeat, digest)
+                policy = fitted[repeat]
+            run_unit(args, folder, qa_name, digest, repeat, test, arm, policy)
         write_report(args.run, spec, units, digest)
         atomic_json(state_file, {**state, "status": "COMPLETE", "completed_epoch": time.time()})
         return 0

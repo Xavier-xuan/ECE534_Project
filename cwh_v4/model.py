@@ -54,10 +54,14 @@ class CWHV2Qwen3MoeForCausalLM(Qwen3MoeForCausalLM):
         if self.num_redundant_experts or self.num_local_physical_experts != 32:
             raise RuntimeError('Exactly 128 global / 32 local physical slots required')
         self._capture = None
+        self._monitor = None
         self.callback_layers = []
         if os.getenv('CWH_CAPTURE_DIR'):
             from .capture import Capture
             self._capture = Capture(self.moe_layers[0].ep_rank)
+        if self.moe_layers[0].ep_rank == 0 and os.getenv('CWH_MONITOR_DIR'):
+            from .monitor import Monitor
+            self._monitor = Monitor()
         for l, experts in enumerate(self.moe_layers):
             if experts.ep_size != 4 or not experts.use_ep or experts._expert_map is None:
                 raise RuntimeError('Missing EP4 map')
@@ -93,6 +97,8 @@ class CWHV2Qwen3MoeForCausalLM(Qwen3MoeForCausalLM):
                 weights, ids = fused(hidden_states, gating_output, topk, renormalize, calls)
                 if audit is not None:
                     audit(hidden_states, gating_output, topk, renormalize, calls, weights, ids)
+                if self._monitor is not None:
+                    self._monitor.record(l, calls, ids)
                 return weights, ids
             result = fused_topk(hidden_states=hidden_states, gating_output=gating_output,
                                 topk=topk, renormalize=renormalize)
@@ -101,6 +107,8 @@ class CWHV2Qwen3MoeForCausalLM(Qwen3MoeForCausalLM):
                               self.fraction, calls) if cfg['enabled'] else ids
             if self._capture is not None:
                 self._capture(l, calls, hidden_states, ids, weights, output)
+            if self._monitor is not None:
+                self._monitor.record(l, calls, output)
             return weights, output
         if os.getenv('VLLM_TORCH_PROFILER_DIR'):
             def profiled(*args, **kwargs):

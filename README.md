@@ -1,5 +1,23 @@
 # Fixed-budget expert replication in vLLM
 
+### Calibrate on each serving repeat
+
+The serving comparison now fits a new policy for each repeat. It starts the
+native-weight routing probe, runs two disjoint batches from
+`validation_mixed.jsonl`, checks cross-rank capture fingerprints, and
+selects C/W/H, replica fractions and enabled layers for linear EP4.
+The fitted policy is shared by that repeat's CWH arms and workloads, including
+OpenBookQA, so throughput, latency and quality describe the same policy.
+Each measured server loads it before its own warm-up. A resumed repeat reuses
+only its verified calibration receipt under `calibration/rep_*`.
+
+Use `--static-policy` (or `--reference-inputs`) to run the archived V4.6
+policy. Use `--monitor-requests 16` to sample assignments for enabled CWH
+layers on the same server in a short extra workload outside timed measurement.
+For diagnostic runs, `--monitor-during-time` samples the actual timed traffic;
+its instrumentation affects performance measurements.
+The archived runner remains pinned to its vLLM 0.13 EP4 environment.
+
 I built CWH for Qwen3-30B-A3B. CWH sends work from a cold expert to a warm expert and uses the cold expert's weight slot for a copy of a hot expert on another GPU. The model still uses 128 physical expert slots per layer. This release keeps the V4.6 serving code and its policy for 19 of the 48 MoE layers.
 
 At model load, the hot weights are placed in both slots. During inference, the fused Triton kernel reads the router logits, selects the top eight logical experts, and writes the final physical IDs and routing weights in one launch. It maps a cold ID to the warm ID and can send a hot assignment to the copy. The router projection, expert matrix multiplication, and GPU communication use the existing vLLM path.

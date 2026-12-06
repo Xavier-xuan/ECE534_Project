@@ -2,6 +2,7 @@
 import json
 import os
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -14,7 +15,8 @@ class Server:
         self.a=a;self.target=a.out/name;self.target.mkdir(parents=True,exist_ok=True)
         self.env=os.environ.copy()
         for key in ('CWH_FRACTION','CWH_CAPTURE_DIR','CWH_CAPTURE_MARKER','VLLM_TORCH_PROFILER_DIR',
-                    'CWH_FUSION_AUDIT_DIR','CWH_FUSION_AUDIT_MARKER'):
+                    'CWH_FUSION_AUDIT_DIR','CWH_FUSION_AUDIT_MARKER',
+                    'CWH_MONITOR_DIR','CWH_MONITOR_MARKER'):
             self.env.pop(key,None)
         self.env.update(CWH_POLICY=str(policy or a.legacy_policy), CWH_MODE=mode or 'cw',
                         CWH_BACKEND=backend or 'torch',CWH_AUDIT_DIR=str(self.target/'weight_audits'),
