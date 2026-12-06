@@ -48,6 +48,7 @@ for repeat in $(seq 1 "$repeats"); do
   fi
   "${fit[@]}"
   printf '%s\n' "$((SECONDS - started))" > "$dest/calibration_seconds.txt"
+  if [ "${CWH_CALIBRATION_ONLY:-0}" = 1 ]; then continue; fi
   policy="$dest/policy.json"
   policy_sha="$(python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$policy")"
   OUT="$dest" DATASET="$dataset" NUM_PROMPTS="$prompts" MOE_CWH_POLICY="$policy" \

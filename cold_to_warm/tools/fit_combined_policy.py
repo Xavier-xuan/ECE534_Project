@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from cold_to_warm.cwh_v4.calibration import Batch, LAYERS, fit_layer, linear_owners
 from cold_to_warm.cwh_v4.policy import read_policy, salt_for
 from routing_control.combined import cwh_map_ids, ged_capacity, ged_route
+from routing_control.cwh_capture import SPLITS, TRACE_VERSION
 
 
 def prepare(dataset, output, timed, calibration, seed):
@@ -38,14 +39,21 @@ def prepare(dataset, output, timed, calibration, seed):
     }, indent=2) + "\n")
 
 
-def load_source(path):
+def load_source(path, split, rank, ep):
     result = {}
+    previous = -1
     with path.open("rb") as stream:
         while stream.peek(1):
-            call, *shape = np.load(stream, allow_pickle=False).tolist()
+            header = np.load(stream, allow_pickle=False)
+            if (header.ndim != 1 or len(header) != 3 + ep
+                    or header[0] != TRACE_VERSION):
+                raise ValueError(f"Unsynchronized trace format in {path}; rerun CWH calibration")
+            _, phase, step, *shape = header.tolist()
             rows = np.load(stream, allow_pickle=False)
-            if call in result or rows.ndim != 2 or rows.shape[1] != 145:
-                raise ValueError(f"Invalid routing sample in {path}")
+            if (header.dtype.kind not in "iu" or phase != SPLITS[split] or step <= previous
+                    or min(shape) < 0 or rows.shape != (shape[rank], 145)):
+                raise ValueError(f"Invalid CWH split, step, or geometry in {path}, step {step}")
+            previous = step
             valid = rows[:, -1].astype(bool)
             ids = rows[:, 128:136].astype(np.int64)
             weights = rows[:, 136:144]
@@ -54,27 +62,33 @@ def load_source(path):
             # The torch oracle gathers logits even for padding; sanitize those IDs.
             ids[~valid] = 0
             weights[~valid] = 0
-            result[call] = (shape, Batch(ids[valid], weights[valid], call, (
+            result[step] = (shape, Batch(ids[valid], weights[valid], step, (
                 torch.from_numpy(rows[:, :128]), torch.from_numpy(weights),
                 torch.from_numpy(ids), torch.from_numpy(valid),
             )))
     return result
 
 
-def aligned_groups(root, ep, split, layer):
-    samples = [load_source(root / f"rank{rank}" / f"{split}_{layer:02d}.npyseq")
+def aligned_groups(root, ep, split, layer, expected_steps=None):
+    samples = [load_source(root / f"rank{rank}" / f"{split}_{layer:02d}.npyseq", split, rank, ep)
                for rank in range(ep)]
-    common = sorted(set.intersection(*(set(rank) for rank in samples)))
+    steps = list(samples[0])
+    for rank, sample in enumerate(samples[1:], 1):
+        if list(sample) != steps:
+            raise ValueError(f"Unsynchronized DP steps: {split}, layer {layer}, rank {rank}, "
+                             f"rank 0={steps}, rank {rank}={list(sample)}")
+    if len(steps) < 2 or (expected_steps is not None and len(steps) != expected_steps):
+        raise ValueError(f"Incomplete CWH samples: {split}, layer {layer}, "
+                         f"found {len(steps)}, expected {expected_steps or 'at least 2'}")
     groups = []
-    for call in common:
-        signature = samples[0][call][0]
-        if len(signature) != ep or any(rank[call][0] != signature for rank in samples):
-            raise ValueError(f"Unsynchronized DP capture: {split}, layer {layer}, call {call}")
-        sources = [rank[call][1] for rank in samples]
-        if any(len(source.ids) for source in sources):
-            groups.append(sources)
-    if len(groups) < 2:
-        raise ValueError(f"Need two aligned nonempty samples: {split}, layer {layer}")
+    for step in steps:
+        signature = samples[0][step][0]
+        if any(rank[step][0] != signature for rank in samples):
+            raise ValueError(f"Unsynchronized DP capture: {split}, layer {layer}, step {step}")
+        sources = [rank[step][1] for rank in samples]
+        if not any(len(source.ids) for source in sources):
+            raise ValueError(f"Empty CWH sample: {split}, layer {layer}, step {step}")
+        groups.append(sources)
     return groups
 
 
@@ -97,6 +111,10 @@ def fit(trace, policy, ep, ged_report=None):
     metadata = [json.loads((trace / f"rank{rank}" / "placement.json").read_text())
                 for rank in range(ep)]
     gamma, min_weight = metadata[0]["gamma"], metadata[0]["min_weight"]
+    capture_steps = metadata[0].get("capture_steps")
+    capture_stride = metadata[0].get("capture_stride")
+    if capture_steps is None or capture_stride is None:
+        raise ValueError("Unsynchronized trace format; rerun CWH calibration")
     if ged_report is not None and gamma is None:
         raise ValueError("A GED report requires calibration with GED enabled")
     for rank, meta in enumerate(metadata):
@@ -104,6 +122,8 @@ def fit(trace, policy, ep, ged_report=None):
         local = [i % slots if owners[i] == rank else -1 for i in range(128)]
         if ((meta["rank"], meta["ep_size"], meta["gamma"], meta["min_weight"])
                 != (rank, ep, gamma, min_weight)
+                or meta.get("capture_steps") != capture_steps
+                or meta.get("capture_stride") != capture_stride
                 or set(meta["maps"]) != {str(layer) for layer in range(LAYERS)}
                 or any(value != local for value in meta["maps"].values())):
             raise ValueError(f"Inconsistent settings or unsupported expert map at rank {rank}")
@@ -114,9 +134,17 @@ def fit(trace, policy, ep, ged_report=None):
     start = time.monotonic()
     layers = []
     diagnostics = []
+    schedule = None
     for layer in range(LAYERS):
-        train = aligned_groups(trace, ep, "train", layer)
-        holdout = aligned_groups(trace, ep, "holdout", layer)
+        train = aligned_groups(trace, ep, "train", layer, capture_steps)
+        holdout = aligned_groups(trace, ep, "holdout", layer, capture_steps)
+        steps = ([group[0].call for group in train], [group[0].call for group in holdout])
+        if schedule is None:
+            schedule = steps
+            if steps[0][-1] >= steps[1][0]:
+                raise ValueError("Train and holdout CWH sample steps are not disjoint and ordered")
+        elif steps != schedule:
+            raise ValueError(f"CWH sample steps differ across layers at layer {layer}")
         stats = {} if ged_report is not None else None
         layers.append(fit_layer(layer, train, holdout, owners, replay, holdout_baseline=stats))
         if stats is not None:

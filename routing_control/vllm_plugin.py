@@ -126,13 +126,13 @@ def _patch_load_model() -> None:
 
         def load_model(self, *args, _orig=orig, **kwargs):
             out = _orig(self, *args, **kwargs)
-            _tag_moe_layers(self.get_model())
+            _tag_moe_layers(self, self.get_model())
             return out
 
         cls.load_model = wraps(orig)(load_model)
 
 
-def _tag_moe_layers(model: torch.nn.Module) -> None:
+def _tag_moe_layers(model_runner, model: torch.nn.Module) -> None:
     """Give each router / kernel its layer id; build the recorder if asked."""
     global _recorder
     from vllm.logger import init_logger
@@ -146,7 +146,7 @@ def _tag_moe_layers(model: torch.nn.Module) -> None:
         return
     if os.environ.get("MOE_CWH_EXPERIMENT") == "1":
         from routing_control.cwh_capture import configure_cwh_experiment
-        configure_cwh_experiment(runners)
+        configure_cwh_experiment(model_runner, runners)
     from routing_control.combined import install
     install(model, logger)
     num_experts = 0
